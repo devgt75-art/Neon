@@ -8,25 +8,30 @@ var status_label: Label
 
 func _ready() -> void:
 	layer = 50
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_screen()
 
 
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.006, 0.025, 0.97)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 35)
-	margin.add_theme_constant_override("margin_bottom", 35)
+	margin.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 25)
+	margin.add_theme_constant_override("margin_bottom", 25)
 	background.add_child(margin)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 18)
+	layout.add_theme_constant_override("separation", 14)
 	margin.add_child(layout)
 
 	var title := Label.new()
@@ -42,10 +47,12 @@ func _build_screen() -> void:
 
 	status_label = Label.new()
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(status_label)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
 
 	content = VBoxContainer.new()
@@ -80,26 +87,26 @@ func _refresh_difficulties() -> void:
 		card.add_child(card_layout)
 
 		var difficulty_name := Label.new()
-		difficulty_name.text = str(data.name)
+		difficulty_name.text = str(data["name"])
 		difficulty_name.add_theme_font_size_override("font_size", 24)
 		card_layout.add_child(difficulty_name)
 
 		var description := Label.new()
-		description.text = str(data.description)
+		description.text = str(data["description"])
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card_layout.add_child(description)
 
 		var stats := Label.new()
 		stats.text = "سلامتی دشمن: %.0f%% | آسیب دشمن: %.0f%%" % [
-			float(data.enemy_health) * 100.0,
-			float(data.enemy_damage) * 100.0
+			float(data["enemy_health"]) * 100.0,
+			float(data["enemy_damage"]) * 100.0
 		]
 		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card_layout.add_child(stats)
 
 		var reward := Label.new()
 		reward.text = "ضریب پاداش: %.1f برابر" % float(
-			data.reward_multiplier
+			data["reward_multiplier"]
 		)
 		card_layout.add_child(reward)
 
@@ -121,4 +128,7 @@ func _refresh_difficulties() -> void:
 func _select_difficulty(difficulty_id: String) -> void:
 	if Difficulty.select_difficulty(difficulty_id):
 		status_label.text = "درجه سختی با موفقیت تغییر کرد"
-		_refresh_difficulties()
+	else:
+		status_label.text = "تغییر درجه سختی ناموفق بود"
+
+	_refresh_difficulties()
