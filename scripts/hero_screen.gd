@@ -5,6 +5,7 @@ class_name HeroScreen
 var content: VBoxContainer
 var coins_label: Label
 var status_label: Label
+var is_processing: bool = false
 
 
 func _ready() -> void:
@@ -19,6 +20,7 @@ func _build_screen() -> void:
 	background.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
 	)
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	var margin := MarginContainer.new()
@@ -72,6 +74,7 @@ func _build_screen() -> void:
 
 func _refresh_heroes() -> void:
 	for child in content.get_children():
+		content.remove_child(child)
 		child.queue_free()
 
 	coins_label.text = "سکه‌های شما: %d" % Profile.coins
@@ -117,11 +120,16 @@ func _refresh_heroes() -> void:
 				action_button.disabled = true
 			else:
 				action_button.text = "انتخاب قهرمان"
+				action_button.disabled = is_processing
 				action_button.pressed.connect(
 					_select_hero.bind(str(hero_id))
 				)
 		else:
-			action_button.text = "خرید با %d سکه" % int(data["price"])
+			action_button.text = "خرید با %d سکه" % maxi(
+				0,
+				int(data["price"])
+			)
+			action_button.disabled = is_processing
 			action_button.pressed.connect(
 				_unlock_hero.bind(str(hero_id))
 			)
@@ -130,18 +138,30 @@ func _refresh_heroes() -> void:
 
 
 func _select_hero(hero_id: String) -> void:
+	if is_processing:
+		return
+
+	is_processing = true
+
 	if Heroes.select_hero(hero_id):
 		status_label.text = "قهرمان با موفقیت انتخاب شد"
 	else:
 		status_label.text = "انتخاب قهرمان ناموفق بود"
 
+	is_processing = false
 	_refresh_heroes()
 
 
 func _unlock_hero(hero_id: String) -> void:
+	if is_processing:
+		return
+
+	is_processing = true
+
 	if Heroes.unlock_hero(hero_id):
 		status_label.text = "قهرمان جدید آزاد شد"
 	else:
-		status_label.text = "خرید ناموفق بود؛ موجودی سکه یا وضعیت ذخیره را بررسی کن"
+		status_label.text = "خرید ناموفق بود؛ سکه یا ذخیره‌سازی را بررسی کن"
 
+	is_processing = false
 	_refresh_heroes()
