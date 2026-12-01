@@ -25,15 +25,15 @@ func register_enemy_kill() -> void:
 	total_kills += 1
 	Profile.total_kills = total_kills
 
-	var reward_multiplier := Difficulty.get_reward_multiplier()
-	var coin_reward := roundi(10.0 * reward_multiplier)
+	var multiplier := Difficulty.get_reward_multiplier()
+	var coin_reward := roundi(10.0 * multiplier)
+	var experience_reward := roundi(20.0 * multiplier)
 
 	Profile.add_coins(coin_reward)
 
 	Missions.register_kill()
 	Achievements.register_kill(total_kills)
 
-	var experience_reward := roundi(20.0 * reward_multiplier)
 	add_experience(experience_reward)
 
 	Profile.save_profile()
@@ -58,8 +58,26 @@ func add_experience(amount: int) -> void:
 
 
 func register_wave_completed(wave_number: int) -> void:
+	if wave_number <= 0:
+		return
+
+	var multiplier := Difficulty.get_reward_multiplier()
+
+	var coin_reward := roundi(
+		25.0 * wave_number * multiplier
+	)
+
+	var experience_reward := roundi(
+		15.0 * wave_number * multiplier
+	)
+
+	Profile.add_coins(coin_reward)
+	add_experience(experience_reward)
+
 	Missions.register_wave(wave_number)
 	Achievements.register_wave(wave_number)
+
+	Profile.save_profile()
 
 
 func get_progress_ratio() -> float:
