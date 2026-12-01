@@ -29,6 +29,9 @@ jobs:
             -w /project \
             barichello/godot-ci:4.3 \
             bash -lc '
+              yes | sdkmanager --sdk_root=/usr/lib/android-sdk \
+                "platform-tools" "build-tools;34.0.0" "platforms;android-34" \
+                "cmdline-tools;latest" "cmake;3.10.2.4988404" "ndk;23.2.8568313"
               mkdir -p /root/.config/godot
               cat > /root/.config/godot/editor_settings-4.3.tres <<EOF
           [gd_resource type="EditorSettings" format=3]
