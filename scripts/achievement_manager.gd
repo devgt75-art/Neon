@@ -56,6 +56,10 @@ func load_achievements() -> void:
 	var config := ConfigFile.new()
 	var error := config.load(SAVE_PATH)
 
+	progress.clear()
+	unlocked.clear()
+	claimed.clear()
+
 	for achievement_id in ACHIEVEMENTS.keys():
 		progress[achievement_id] = 0
 		unlocked[achievement_id] = false
@@ -69,15 +73,17 @@ func load_achievements() -> void:
 			ACHIEVEMENTS[achievement_id]["target"]
 		)
 
-		progress[achievement_id] = clampi(
+		var saved_progress := clampi(
 			int(config.get_value("progress", achievement_id, 0)),
 			0,
 			target
 		)
 
+		progress[achievement_id] = saved_progress
+
 		unlocked[achievement_id] = (
 			bool(config.get_value("unlocked", achievement_id, false))
-			or int(progress[achievement_id]) >= target
+			or saved_progress >= target
 		)
 
 		claimed[achievement_id] = bool(
@@ -85,32 +91,35 @@ func load_achievements() -> void:
 		)
 
 
-func save_achievements() -> void:
+func save_achievements() -> bool:
 	var config := ConfigFile.new()
 
 	for achievement_id in ACHIEVEMENTS.keys():
 		config.set_value(
 			"progress",
 			achievement_id,
-			int(progress[achievement_id])
+			int(progress.get(achievement_id, 0))
 		)
 
 		config.set_value(
 			"unlocked",
 			achievement_id,
-			bool(unlocked[achievement_id])
+			bool(unlocked.get(achievement_id, false))
 		)
 
 		config.set_value(
 			"claimed",
 			achievement_id,
-			bool(claimed[achievement_id])
+			bool(claimed.get(achievement_id, false))
 		)
 
 	var error := config.save(SAVE_PATH)
 
 	if error != OK:
-		push_error("ذخیره دستاوردها ناموفق بود")
+		push_error("ذخیره دستاوردها ناموفق بود: %s" % error)
+		return false
+
+	return true
 
 
 func add_progress(
@@ -130,29 +139,48 @@ func add_progress(
 		ACHIEVEMENTS[achievement_id]["target"]
 	)
 
+	var previous_progress := int(
+		progress.get(achievement_id, 0)
+	)
+
+	var previous_unlocked := bool(
+		unlocked.get(achievement_id, false)
+	)
+
 	progress[achievement_id] = mini(
-		int(progress.get(achievement_id, 0)) + amount,
+		previous_progress + amount,
 		target
 	)
 
 	if int(progress[achievement_id]) >= target:
 		unlocked[achievement_id] = true
 
-	save_achievements()
+	if not save_achievements():
+		progress[achievement_id] = previous_progress
+		unlocked[achievement_id] = previous_unlocked
 
 
 func register_kill(total_kills: int) -> void:
+	if total_kills < 0:
+		return
+
 	_set_progress("first_kill", total_kills)
 	_set_progress("kill_100", total_kills)
 	_set_progress("kill_500", total_kills)
 
 
 func register_wave(wave_number: int) -> void:
+	if wave_number < 0:
+		return
+
 	_set_progress("reach_wave_5", wave_number)
 	_set_progress("reach_wave_10", wave_number)
 
 
 func register_level(level: int) -> void:
+	if level < 1:
+		return
+
 	_set_progress("reach_level_5", level)
 
 
@@ -163,11 +191,22 @@ func _set_progress(
 	if not ACHIEVEMENTS.has(achievement_id):
 		return
 
+	if value < 0:
+		return
+
 	if bool(unlocked.get(achievement_id, false)):
 		return
 
 	var target := int(
 		ACHIEVEMENTS[achievement_id]["target"]
+	)
+
+	var previous_progress := int(
+		progress.get(achievement_id, 0)
+	)
+
+	var previous_unlocked := bool(
+		unlocked.get(achievement_id, false)
 	)
 
 	progress[achievement_id] = clampi(
@@ -179,7 +218,9 @@ func _set_progress(
 	if value >= target:
 		unlocked[achievement_id] = true
 
-	save_achievements()
+	if not save_achievements():
+		progress[achievement_id] = previous_progress
+		unlocked[achievement_id] = previous_unlocked
 
 
 func claim_reward(achievement_id: String) -> bool:
@@ -196,10 +237,24 @@ func claim_reward(achievement_id: String) -> bool:
 		ACHIEVEMENTS[achievement_id]["reward"]
 	)
 
-	Profile.add_coins(reward)
 	claimed[achievement_id] = true
 
-	save_achievements()
+	if not save_achievements():
+		claimed[achievement_id] = false
+		return false
+
+	var previous_coins := Profile.coins
+
+	Profile.add_coins(reward)
+
+	if Profile.coins != previous_coins + reward:
+		claimed[achievement_id] = false
+
+		if not save_achievements():
+			push_error("بازگردانی دستاورد ناموفق بود")
+
+		return false
+
 	return true
 
 
