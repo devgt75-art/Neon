@@ -42,15 +42,25 @@ func register_enemy_kill() -> void:
 	if run_finished:
 		return
 
-	total_kills += 1
 	current_run_kills += 1
+	total_kills += 1
 
 	Profile.total_kills = total_kills
 
-	var multiplier := Difficulty.get_reward_multiplier()
+	var multiplier := maxf(
+		0.0,
+		Difficulty.get_reward_multiplier()
+	)
 
-	var coin_reward := roundi(10.0 * multiplier)
-	var experience_reward := roundi(20.0 * multiplier)
+	var coin_reward := maxi(
+		0,
+		roundi(10.0 * multiplier)
+	)
+
+	var experience_reward := maxi(
+		0,
+		roundi(20.0 * multiplier)
+	)
 
 	Profile.add_coins(coin_reward)
 
@@ -86,14 +96,19 @@ func register_wave_completed(wave_number: int) -> void:
 	if wave_number <= 0 or run_finished:
 		return
 
-	var multiplier := Difficulty.get_reward_multiplier()
-
-	var coin_reward := roundi(
-		25.0 * wave_number * multiplier
+	var multiplier := maxf(
+		0.0,
+		Difficulty.get_reward_multiplier()
 	)
 
-	var experience_reward := roundi(
-		15.0 * wave_number * multiplier
+	var coin_reward := maxi(
+		0,
+		roundi(25.0 * wave_number * multiplier)
+	)
+
+	var experience_reward := maxi(
+		0,
+		roundi(15.0 * wave_number * multiplier)
 	)
 
 	Profile.add_coins(coin_reward)
