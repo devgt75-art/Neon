@@ -7,6 +7,8 @@ var pause_button: Button
 var background: ColorRect
 var settings_menu: SettingsMenu
 
+var game_over: bool = false
+
 
 func _ready() -> void:
 	layer = 20
@@ -72,6 +74,12 @@ func _add_button(
 
 
 func _open_pause() -> void:
+	if game_over:
+		return
+
+	if is_instance_valid(settings_menu):
+		return
+
 	if pause_panel.visible:
 		return
 
@@ -84,6 +92,9 @@ func _open_pause() -> void:
 
 
 func _resume_game() -> void:
+	if game_over:
+		return
+
 	if is_instance_valid(settings_menu):
 		return
 
@@ -93,6 +104,9 @@ func _resume_game() -> void:
 
 
 func _open_settings() -> void:
+	if game_over:
+		return
+
 	if is_instance_valid(settings_menu):
 		return
 
@@ -104,6 +118,17 @@ func _open_settings() -> void:
 
 func _on_settings_closed() -> void:
 	settings_menu = null
+
+
+func hide_for_game_over() -> void:
+	game_over = true
+
+	pause_button.visible = false
+	pause_panel.visible = false
+	background.visible = false
+
+	if is_instance_valid(settings_menu):
+		settings_menu.queue_free()
 
 
 func _restart_game() -> void:
