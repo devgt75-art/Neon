@@ -4,6 +4,7 @@ extends Control
 var status_label: Label
 var shop_instance: UpgradeShop
 var settings_instance: SettingsMenu
+var mission_instance: MissionScreen
 
 
 func _ready() -> void:
@@ -65,7 +66,7 @@ func _build_menu() -> void:
 	layout.add_child(status_label)
 
 	var footer := Label.new()
-	footer.text = "نسخه توسعه NeonSurvivor"
+	footer.text = "NEON SURVIVOR"
 	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer.add_theme_font_size_override("font_size", 12)
 	layout.add_child(footer)
@@ -114,12 +115,21 @@ func _on_settings_closed() -> void:
 	settings_instance = null
 
 
+func _open_missions() -> void:
+	if is_instance_valid(mission_instance):
+		return
+
+	mission_instance = MissionScreen.new()
+	get_tree().root.add_child(mission_instance)
+	mission_instance.tree_exited.connect(_on_missions_closed)
+
+
+func _on_missions_closed() -> void:
+	mission_instance = null
+
+
 func _open_heroes() -> void:
 	status_label.text = "بخش قهرمان‌ها در حال توسعه است"
-
-
-func _open_missions() -> void:
-	status_label.text = "بخش مأموریت‌ها در حال توسعه است"
 
 
 func _open_achievements() -> void:
