@@ -48,6 +48,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if not _is_target_alive():
+		target = null
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
@@ -144,13 +145,10 @@ func die() -> void:
 
 	is_dead = true
 	velocity = Vector2.ZERO
+	target = null
 
 	set_physics_process(false)
-	set_collision_layer_value(1, false)
-	set_collision_layer_value(2, false)
-	set_collision_layer_value(3, false)
-	set_collision_layer_value(4, false)
-	set_collision_layer_value(5, false)
+	set_collision_layer(0)
 	set_collision_mask(0)
 
 	var managers := get_tree().get_nodes_in_group(
@@ -160,8 +158,9 @@ func die() -> void:
 	if not managers.is_empty():
 		var manager = managers[0]
 
-		if manager.has_method("register_enemy_kill"):
-			manager.register_enemy_kill()
+		if is_instance_valid(manager):
+			if manager.has_method("register_enemy_kill"):
+				manager.register_enemy_kill()
 
 	enemy_died.emit()
 	queue_free()
