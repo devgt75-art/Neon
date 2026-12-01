@@ -4,6 +4,7 @@ class_name GameHUD
 
 var player: Node
 var progression: Node
+var wave_manager: Node
 
 var health_label: Label
 var level_label: Label
@@ -23,9 +24,14 @@ func _ready() -> void:
 	_build_interface()
 
 
-func setup(player_node: Node, progression_node: Node) -> void:
+func setup(
+	player_node: Node,
+	progression_node: Node,
+	wave_manager_node: Node = null
+) -> void:
 	player = player_node
 	progression = progression_node
+	wave_manager = wave_manager_node
 	update_display()
 
 
@@ -73,7 +79,7 @@ func _build_interface() -> void:
 	wave_label = _make_label("موج: 0")
 	layout.add_child(wave_label)
 
-	enemies_label = _make_label("دشمنان: 0")
+	enemies_label = _make_label("دشمنان باقی‌مانده: 0")
 	layout.add_child(enemies_label)
 
 	coins_label = _make_label("سکه: 0")
@@ -89,7 +95,7 @@ func _make_label(value: String) -> Label:
 
 
 func set_wave(value: int) -> void:
-	if wave_label:
+	if is_instance_valid(wave_label):
 		wave_label.text = "موج: %d" % value
 
 
@@ -97,8 +103,8 @@ func update_display() -> void:
 	if not is_instance_valid(player):
 		return
 
-	var current_health: float = float(player.get("current_health"))
-	var maximum_health: float = float(player.get("max_health"))
+	var current_health := float(player.get("current_health"))
+	var maximum_health := float(player.get("max_health"))
 
 	health_label.text = "سلامتی: %d / %d" % [
 		int(current_health),
@@ -110,12 +116,17 @@ func update_display() -> void:
 
 	if is_instance_valid(progression):
 		level_label.text = "سطح: %d" % progression.get_level()
+
 		experience_bar.max_value = maxf(
 			float(progression.get_required_experience_value()),
 			1.0
 		)
+
 		experience_bar.value = progression.get_current_experience()
-		enemies_label.text = "دشمنان شکست‌خورده: %d" % progression.get_total_kills()
+
+	if is_instance_valid(wave_manager):
+		wave_label.text = "موج: %d" % wave_manager.get_wave_number()
+		enemies_label.text = "دشمنان باقی‌مانده: %d" % wave_manager.get_remaining_enemies()
 
 	coins_label.text = "سکه: %d" % Profile.coins
 
