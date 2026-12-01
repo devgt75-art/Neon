@@ -2,18 +2,14 @@
 extends CanvasLayer
 class_name PauseMenu
 
-const MAIN_SCENE := "res://scenes/Main.tscn"
-const ARENA_SCENE := "res://scenes/Arena.tscn"
-
-var is_paused: bool = false
-var pause_button: Button
 var pause_panel: PanelContainer
-var continue_button: Button
+var pause_button: Button
+var settings_menu: SettingsMenu
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_interface()
 
 
@@ -27,84 +23,89 @@ func _build_interface() -> void:
 	pause_button.text = "Ⅱ"
 	pause_button.position = Vector2(18, 18)
 	pause_button.custom_minimum_size = Vector2(58, 58)
-	pause_button.add_theme_font_size_override("font_size", 28)
-	pause_button.pressed.connect(toggle_pause)
+	pause_button.add_theme_font_size_override("font_size", 25)
+	pause_button.pressed.connect(_open_pause)
 	root.add_child(pause_button)
 
+	var background := ColorRect.new()
+	background.color = Color(0.01, 0.005, 0.03, 0.92)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.visible = false
+	root.add_child(background)
+
 	pause_panel = PanelContainer.new()
+	pause_panel.custom_minimum_size = Vector2(300, 330)
 	pause_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	pause_panel.custom_minimum_size = Vector2(310, 340)
-	pause_panel.position = Vector2(-155, -170)
+	pause_panel.position = Vector2(-150, -165)
 	pause_panel.visible = false
 	root.add_child(pause_panel)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 15)
+	layout.add_theme_constant_override("separation", 14)
 	pause_panel.add_child(layout)
 
 	var title := Label.new()
 	title.text = "بازی متوقف شد"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", 25)
 	layout.add_child(title)
 
-	continue_button = _make_button("ادامه بازی", _resume_game)
-	layout.add_child(continue_button)
+	_add_button(layout, "ادامه بازی", _resume_game)
+	_add_button(layout, "تنظیمات", _open_settings)
+	_add_button(layout, "شروع مجدد", _restart_game)
+	_add_button(layout, "بازگشت به منو", _main_menu)
 
-	var restart_button := _make_button("شروع دوباره", _restart_game)
-	layout.add_child(restart_button)
-
-	var settings_button := _make_button("تنظیمات", _open_settings)
-	layout.add_child(settings_button)
-
-	var exit_button := _make_button("بازگشت به منوی اصلی", _exit_to_menu)
-	layout.add_child(exit_button)
+	background.name = "PauseBackground"
+	pause_panel.set_meta("background", background)
 
 
-func _make_button(
-	text_value: String,
+func _add_button(
+	container: VBoxContainer,
+	button_text: String,
 	callback: Callable
-) -> Button:
+) -> void:
 	var button := Button.new()
-	button.text = text_value
-	button.custom_minimum_size = Vector2(270, 55)
-	button.add_theme_font_size_override("font_size", 18)
+	button.text = button_text
+	button.custom_minimum_size.y = 48
 	button.pressed.connect(callback)
-	return button
+	container.add_child(button)
 
 
-func toggle_pause() -> void:
-	if is_paused:
-		_resume_game()
-	else:
-		_pause_game()
+func _open_pause() -> void:
+	if pause_panel.visible:
+		return
 
-
-func _pause_game() -> void:
-	is_paused = true
 	pause_panel.visible = true
-	pause_button.visible = false
+	var background = pause_panel.get_meta("background")
+	background.visible = true
 	get_tree().paused = true
 
 
 func _resume_game() -> void:
-	is_paused = false
-	get_tree().paused = false
 	pause_panel.visible = false
-	pause_button.visible = true
+	var background = pause_panel.get_meta("background")
+	background.visible = false
+	get_tree().paused = false
+
+
+func _open_settings() -> void:
+	if is_instance_valid(settings_menu):
+		return
+
+	settings_menu = SettingsMenu.new()
+	get_tree().root.add_child(settings_menu)
+	settings_menu.tree_exited.connect(_on_settings_closed)
+
+
+func _on_settings_closed() -> void:
+	settings_menu = null
 
 
 func _restart_game() -> void:
 	get_tree().paused = false
-	is_paused = false
-	get_tree().change_scene_to_file(ARENA_SCENE)
+	get_tree().reload_current_scene()
 
 
-func _open_settings() -> void:
-	print("بخش تنظیمات در حال آماده‌سازی است")
-
-
-func _exit_to_menu() -> void:
+func _main_menu() -> void:
 	get_tree().paused = false
-	is_paused = false
-	get_tree().change_scene_to_file(MAIN_SCENE)
+	get_tree().change_scene_to_file("res://scenes/Main.tscn")
