@@ -8,6 +8,7 @@ const ARENA_SIZE := Vector2(1800, 1800)
 
 var player: Player
 var joystick: MobileJoystick
+var pause_menu: PauseMenu
 
 
 func _ready() -> void:
@@ -15,6 +16,7 @@ func _ready() -> void:
     _create_player()
     _create_camera()
     _create_joystick()
+    _create_pause_menu()
 
 
 func _create_arena() -> void:
@@ -23,40 +25,33 @@ func _create_arena() -> void:
 
 
 func _create_walls() -> void:
-    var wall_color := Color("#17213B")
-
     var thickness := 40.0
     var half_size := ARENA_SIZE / 2.0
 
     _add_wall(
         Vector2(0, -half_size.y),
-        Vector2(ARENA_SIZE.x, thickness),
-        wall_color
+        Vector2(ARENA_SIZE.x, thickness)
     )
 
     _add_wall(
         Vector2(0, half_size.y),
-        Vector2(ARENA_SIZE.x, thickness),
-        wall_color
+        Vector2(ARENA_SIZE.x, thickness)
     )
 
     _add_wall(
         Vector2(-half_size.x, 0),
-        Vector2(thickness, ARENA_SIZE.y),
-        wall_color
+        Vector2(thickness, ARENA_SIZE.y)
     )
 
     _add_wall(
         Vector2(half_size.x, 0),
-        Vector2(thickness, ARENA_SIZE.y),
-        wall_color
+        Vector2(thickness, ARENA_SIZE.y)
     )
 
 
 func _add_wall(
     wall_position: Vector2,
-    wall_size: Vector2,
-    wall_color: Color
+    wall_size: Vector2
 ) -> void:
     var body := StaticBody2D.new()
     body.position = wall_position
@@ -76,7 +71,7 @@ func _add_wall(
         Vector2(wall_size.x / 2, wall_size.y / 2),
         Vector2(-wall_size.x / 2, wall_size.y / 2)
     ])
-    visual.color = wall_color
+    visual.color = Color("#17213B")
     body.add_child(visual)
 
     add_child(body)
@@ -105,6 +100,11 @@ func _create_joystick() -> void:
     canvas.add_child(joystick)
 
     player.set_joystick(joystick)
+
+
+func _create_pause_menu() -> void:
+    pause_menu = PauseMenu.new()
+    add_child(pause_menu)
 
 
 func _draw() -> void:
