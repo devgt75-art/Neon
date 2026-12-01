@@ -2,6 +2,9 @@
 extends Node
 class_name HeroManager
 
+const SAVE_PATH := "user://heroes.cfg"
+const DEFAULT_HERO := "shadow"
+
 const HEROES := {
 	"shadow": {
 		"name": "سایه",
@@ -29,8 +32,8 @@ const HEROES := {
 	}
 }
 
-var selected_hero: String = "shadow"
-var unlocked_heroes: Array[String] = ["shadow"]
+var selected_hero: String = DEFAULT_HERO
+var unlocked_heroes: Array[String] = [DEFAULT_HERO]
 
 
 func _ready() -> void:
@@ -38,42 +41,72 @@ func _ready() -> void:
 
 
 func load_heroes() -> void:
+	selected_hero = DEFAULT_HERO
+	unlocked_heroes = [DEFAULT_HERO]
+
 	var config := ConfigFile.new()
-	var error := config.load("user://heroes.cfg")
+	var error := config.load(SAVE_PATH)
 
 	if error != OK:
 		return
 
-	selected_hero = str(
-		config.get_value("heroes", "selected", "shadow")
+	var saved_selected := str(
+		config.get_value(
+			"heroes",
+			"selected",
+			DEFAULT_HERO
+		)
 	)
 
-	var saved: Array = config.get_value(
+	var saved_unlocked = config.get_value(
 		"heroes",
 		"unlocked",
-		["shadow"]
+		[DEFAULT_HERO]
 	)
 
-	unlocked_heroes.clear()
+	if saved_unlocked is Array:
+		unlocked_heroes.clear()
 
-	for hero_id in saved:
-		if HEROES.has(str(hero_id)):
-			unlocked_heroes.append(str(hero_id))
+		for hero_id in saved_unlocked:
+			var id := str(hero_id)
+
+			if HEROES.has(id) and not unlocked_heroes.has(id):
+				unlocked_heroes.append(id)
 
 	if unlocked_heroes.is_empty():
-		unlocked_heroes.append("shadow")
+		unlocked_heroes.append(DEFAULT_HERO)
 
-	if not unlocked_heroes.has(selected_hero):
-		selected_hero = "shadow"
+	if (
+		HEROES.has(saved_selected)
+		and unlocked_heroes.has(saved_selected)
+	):
+		selected_hero = saved_selected
+	else:
+		selected_hero = DEFAULT_HERO
 
 
-func save_heroes() -> void:
+func save_heroes() -> bool:
 	var config := ConfigFile.new()
 
-	config.set_value("heroes", "selected", selected_hero)
-	config.set_value("heroes", "unlocked", unlocked_heroes)
+	config.set_value(
+		"heroes",
+		"selected",
+		selected_hero
+	)
 
-	config.save("user://heroes.cfg")
+	config.set_value(
+		"heroes",
+		"unlocked",
+		unlocked_heroes
+	)
+
+	var error := config.save(SAVE_PATH)
+
+	if error != OK:
+		push_error("ذخیره قهرمان‌ها ناموفق بود")
+		return false
+
+	return true
 
 
 func unlock_hero(hero_id: String) -> bool:
@@ -83,13 +116,18 @@ func unlock_hero(hero_id: String) -> bool:
 	if unlocked_heroes.has(hero_id):
 		return false
 
-	var price := int(HEROES[hero_id].price)
+	var price := int(HEROES[hero_id]["price"])
 
 	if not Profile.spend_coins(price):
 		return false
 
 	unlocked_heroes.append(hero_id)
-	save_heroes()
+
+	if not save_heroes():
+		unlocked_heroes.erase(hero_id)
+		Profile.add_coins(price)
+		return false
+
 	return true
 
 
@@ -100,13 +138,18 @@ func select_hero(hero_id: String) -> bool:
 	if not unlocked_heroes.has(hero_id):
 		return false
 
+	var previous_hero := selected_hero
 	selected_hero = hero_id
-	save_heroes()
+
+	if not save_heroes():
+		selected_hero = previous_hero
+		return false
+
 	return true
 
 
 func get_selected_hero() -> Dictionary:
-	return HEROES[selected_hero].duplicate(true)
+	return HEROES[DEFAULT_HERO if not HEROES.has(selected_hero) else selected_hero].duplicate(true)
 
 
 func get_hero(hero_id: String) -> Dictionary:
