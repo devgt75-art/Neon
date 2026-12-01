@@ -12,6 +12,8 @@ var hero_instance: HeroScreen
 var difficulty_instance: DifficultyScreen
 var statistics_instance: StatisticsScreen
 
+var is_transitioning: bool = false
+
 
 func _ready() -> void:
 	_build_menu()
@@ -91,8 +93,8 @@ func _refresh_profile() -> void:
 		return
 
 	profile_label.text = "سطح %d     |     سکه %d" % [
-		Profile.level,
-		Profile.coins
+		maxi(1, int(Profile.level)),
+		maxi(0, int(Profile.coins))
 	]
 
 
@@ -111,11 +113,23 @@ func _add_menu_button(
 
 
 func _start_game() -> void:
-	get_tree().change_scene_to_file("res://scenes/Arena.tscn")
+	if is_transitioning:
+		return
+
+	is_transitioning = true
+	status_label.text = "در حال آماده‌سازی میدان نبرد..."
+
+	var error := get_tree().change_scene_to_file(
+		"res://scenes/Arena.tscn"
+	)
+
+	if error != OK:
+		is_transitioning = false
+		status_label.text = "خطا در بازکردن صحنه بازی"
 
 
 func _open_statistics() -> void:
-	if is_instance_valid(statistics_instance):
+	if is_transitioning or is_instance_valid(statistics_instance):
 		return
 
 	statistics_instance = StatisticsScreen.new()
@@ -129,7 +143,7 @@ func _on_statistics_closed() -> void:
 
 
 func _open_shop() -> void:
-	if is_instance_valid(shop_instance):
+	if is_transitioning or is_instance_valid(shop_instance):
 		return
 
 	shop_instance = UpgradeShop.new()
@@ -143,7 +157,7 @@ func _on_shop_closed() -> void:
 
 
 func _open_settings() -> void:
-	if is_instance_valid(settings_instance):
+	if is_transitioning or is_instance_valid(settings_instance):
 		return
 
 	settings_instance = SettingsScreen.new()
@@ -158,7 +172,7 @@ func _on_settings_closed() -> void:
 
 
 func _open_missions() -> void:
-	if is_instance_valid(mission_instance):
+	if is_transitioning or is_instance_valid(mission_instance):
 		return
 
 	mission_instance = MissionScreen.new()
@@ -172,7 +186,7 @@ func _on_missions_closed() -> void:
 
 
 func _open_heroes() -> void:
-	if is_instance_valid(hero_instance):
+	if is_transitioning or is_instance_valid(hero_instance):
 		return
 
 	hero_instance = HeroScreen.new()
@@ -186,7 +200,7 @@ func _on_heroes_closed() -> void:
 
 
 func _open_achievements() -> void:
-	if is_instance_valid(achievement_instance):
+	if is_transitioning or is_instance_valid(achievement_instance):
 		return
 
 	achievement_instance = AchievementScreen.new()
@@ -200,7 +214,7 @@ func _on_achievements_closed() -> void:
 
 
 func _open_difficulty() -> void:
-	if is_instance_valid(difficulty_instance):
+	if is_transitioning or is_instance_valid(difficulty_instance):
 		return
 
 	difficulty_instance = DifficultyScreen.new()
