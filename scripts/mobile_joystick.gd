@@ -2,99 +2,111 @@
 extends Control
 class_name MobileJoystick
 
-var joystick_center := Vector2.ZERO
-var knob_position := Vector2.ZERO
-var output_vector := Vector2.ZERO
+@export var joystick_radius: float = 85.0
+@export var knob_radius: float = 35.0
 
-var is_pressed := false
+var direction: Vector2 = Vector2.ZERO
+var is_dragging: bool = false
+var touch_index: int = -1
 
-@export var base_radius: float = 75.0
-@export var knob_radius: float = 30.0
+var joystick_center: Vector2
+var knob_position: Vector2
 
 
 func _ready() -> void:
-    custom_minimum_size = Vector2(180, 180)
-    mouse_filter = Control.MOUSE_FILTER_STOP
+	custom_minimum_size = Vector2(200, 200)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+	joystick_center = size / 2.0
+	knob_position = joystick_center
+
+	queue_redraw()
 
 
-func _input(event: InputEvent) -> void:
-    if event is InputEventScreenTouch:
-        if event.pressed and _is_inside(event.position):
-            is_pressed = true
-            _update_joystick(event.position)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		joystick_center = size / 2.0
 
-        elif not event.pressed and is_pressed:
-            is_pressed = false
-            output_vector = Vector2.ZERO
-            queue_redraw()
+		if not is_dragging:
+			knob_position = joystick_center
 
-    elif event is InputEventScreenDrag and is_pressed:
-        _update_joystick(event.position)
+		queue_redraw()
 
 
-func _is_inside(screen_position: Vector2) -> bool:
-    var local_position := get_global_transform_with_canvas().affine_inverse() * screen_position
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			if is_dragging:
+				return
 
-    return Rect2(Vector2.ZERO, size).has_point(local_position)
+			is_dragging = true
+			touch_index = event.index
+			_update_joystick(event.position)
+			accept_event()
+		elif event.index == touch_index:
+			_release_joystick()
+			accept_event()
+
+	elif event is InputEventScreenDrag:
+		if is_dragging and event.index == touch_index:
+			_update_joystick(event.position)
+			accept_event()
 
 
-func _update_joystick(screen_position: Vector2) -> void:
-    var local_position := get_global_transform_with_canvas().affine_inverse() * screen_position
+func _update_joystick(position: Vector2) -> void:
+	var offset := position - joystick_center
 
-    joystick_center = size / 2.0
+	if offset.length() > joystick_radius:
+		offset = offset.normalized() * joystick_radius
 
-    var offset := local_position - joystick_center
+	knob_position = joystick_center + offset
+	direction = offset / joystick_radius
 
-    if offset.length() > base_radius:
-        offset = offset.normalized() * base_radius
+	queue_redraw()
 
-    knob_position = joystick_center + offset
 
-    output_vector = offset / base_radius
+func _release_joystick() -> void:
+	is_dragging = false
+	touch_index = -1
+	direction = Vector2.ZERO
+	knob_position = joystick_center
 
-    queue_redraw()
+	queue_redraw()
 
 
 func get_direction() -> Vector2:
-    return output_vector
+	return direction
 
 
 func _draw() -> void:
-    joystick_center = size / 2.0
+	draw_circle(
+		joystick_center,
+		joystick_radius,
+		Color(0.1, 0.75, 0.95, 0.16)
+	)
 
-    draw_circle(
-        joystick_center,
-        base_radius,
-        Color(0.03, 0.12, 0.2, 0.65)
-    )
+	draw_arc(
+		joystick_center,
+		joystick_radius,
+		0.0,
+		TAU,
+		64,
+		Color(0.2, 0.85, 1.0, 0.8),
+		3.0
+	)
 
-    draw_arc(
-        joystick_center,
-        base_radius,
-        0,
-        TAU,
-        64,
-        Color("#20CFE8"),
-        3.0
-    )
+	draw_circle(
+		knob_position,
+		knob_radius,
+		Color(0.1, 0.75, 1.0, 0.8)
+	)
 
-    var current_knob := knob_position
-
-    if not is_pressed:
-        current_knob = joystick_center
-
-    draw_circle(
-        current_knob,
-        knob_radius,
-        Color("#36E5F2", 0.9)
-    )
-
-    draw_arc(
-        current_knob,
-        knob_radius,
-        0,
-        TAU,
-        48,
-        Color.WHITE,
-        2.0
-    )
+	draw_arc(
+		knob_position,
+		knob_radius,
+		0.0,
+		TAU,
+		48,
+		Color(0.75, 0.95, 1.0, 1.0),
+		2.5
+	)
