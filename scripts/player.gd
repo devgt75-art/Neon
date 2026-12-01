@@ -16,6 +16,7 @@ var current_health: float = 100.0
 var damage: float = 20.0
 var fire_rate: float = 0.45
 var fire_timer: float = 0.0
+
 var is_dead: bool = false
 
 var joystick: MobileJoystick
@@ -28,12 +29,13 @@ func _ready() -> void:
 	_apply_hero_bonuses()
 	_apply_upgrade_bonuses()
 
-	max_health = maxf(1.0, max_health)
 	speed = maxf(1.0, speed)
+	max_health = maxf(1.0, max_health)
 	damage = maxf(1.0, damage)
 	fire_rate = maxf(0.08, fire_rate)
 
 	current_health = max_health
+
 	health_changed.emit(current_health, max_health)
 
 
@@ -63,12 +65,13 @@ func _apply_hero_bonuses() -> void:
 	if hero.is_empty():
 		return
 
-	speed = base_speed * float(hero.get("speed", 1.0))
-	max_health = (
-		base_max_health *
+	speed *= float(hero.get("speed", 1.0))
+
+	max_health *= (
 		float(hero.get("health", 100.0)) / 100.0
 	)
-	damage = base_damage * float(hero.get("damage", 1.0))
+
+	damage *= float(hero.get("damage", 1.0))
 
 
 func _apply_upgrade_bonuses() -> void:
@@ -82,7 +85,10 @@ func _apply_upgrade_bonuses() -> void:
 		bonuses.get("fire_rate", 1.0)
 	)
 
-	fire_rate = base_fire_rate / maxf(0.1, fire_rate_bonus)
+	fire_rate = base_fire_rate / maxf(
+		0.1,
+		fire_rate_bonus
+	)
 
 
 func _get_movement_input() -> Vector2:
@@ -122,10 +128,13 @@ func _update_auto_attack() -> void:
 		if not is_instance_valid(enemy):
 			continue
 
-		if not enemy is Node2D:
+		if not enemy is Enemy:
 			continue
 
-		var enemy_node := enemy as Node2D
+		var enemy_node := enemy as Enemy
+
+		if enemy_node.is_dead:
+			continue
 
 		var distance := global_position.distance_squared_to(
 			enemy_node.global_position
@@ -135,7 +144,7 @@ func _update_auto_attack() -> void:
 			nearest_distance = distance
 			nearest_enemy = enemy_node
 
-	if nearest_enemy == null:
+	if not is_instance_valid(nearest_enemy):
 		return
 
 	var direction := (
@@ -160,13 +169,15 @@ func _fire_projectile(direction: Vector2) -> void:
 	var projectile := projectile_scene.instantiate() as Projectile
 
 	if projectile == null:
+		push_error("ساخت گلوله ناموفق بود")
 		return
 
 	projectile.damage = damage
 	projectile.direction = direction
-	projectile.global_position = global_position
 
 	current_scene.add_child(projectile)
+
+	projectile.global_position = global_position
 
 	fire_timer = maxf(0.08, fire_rate)
 
@@ -175,7 +186,11 @@ func take_damage(amount: float) -> void:
 	if is_dead or amount <= 0.0:
 		return
 
-	current_health = maxf(0.0, current_health - amount)
+	current_health = maxf(
+		0.0,
+		current_health - amount
+	)
+
 	health_changed.emit(current_health, max_health)
 
 	if current_health <= 0.0:
@@ -186,7 +201,11 @@ func heal(amount: float) -> void:
 	if is_dead or amount <= 0.0:
 		return
 
-	current_health = minf(max_health, current_health + amount)
+	current_health = minf(
+		max_health,
+		current_health + amount
+	)
+
 	health_changed.emit(current_health, max_health)
 
 
@@ -198,6 +217,7 @@ func _die() -> void:
 	velocity = Vector2.ZERO
 
 	set_physics_process(false)
+
 	collision_layer = 0
 	collision_mask = 0
 
