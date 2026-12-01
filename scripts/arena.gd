@@ -9,6 +9,7 @@ const ARENA_SIZE := Vector2(1800, 1800)
 var player: Player
 var joystick: MobileJoystick
 var pause_menu: PauseMenu
+var game_over: GameOver
 
 
 func _ready() -> void:
@@ -17,6 +18,7 @@ func _ready() -> void:
     _create_camera()
     _create_joystick()
     _create_pause_menu()
+    _create_game_over()
 
 
 func _create_arena() -> void:
@@ -28,31 +30,13 @@ func _create_walls() -> void:
     var thickness := 40.0
     var half_size := ARENA_SIZE / 2.0
 
-    _add_wall(
-        Vector2(0, -half_size.y),
-        Vector2(ARENA_SIZE.x, thickness)
-    )
-
-    _add_wall(
-        Vector2(0, half_size.y),
-        Vector2(ARENA_SIZE.x, thickness)
-    )
-
-    _add_wall(
-        Vector2(-half_size.x, 0),
-        Vector2(thickness, ARENA_SIZE.y)
-    )
-
-    _add_wall(
-        Vector2(half_size.x, 0),
-        Vector2(thickness, ARENA_SIZE.y)
-    )
+    _add_wall(Vector2(0, -half_size.y), Vector2(ARENA_SIZE.x, thickness))
+    _add_wall(Vector2(0, half_size.y), Vector2(ARENA_SIZE.x, thickness))
+    _add_wall(Vector2(-half_size.x, 0), Vector2(thickness, ARENA_SIZE.y))
+    _add_wall(Vector2(half_size.x, 0), Vector2(thickness, ARENA_SIZE.y))
 
 
-func _add_wall(
-    wall_position: Vector2,
-    wall_size: Vector2
-) -> void:
+func _add_wall(wall_position: Vector2, wall_size: Vector2) -> void:
     var body := StaticBody2D.new()
     body.position = wall_position
     body.collision_layer = 1
@@ -81,15 +65,15 @@ func _create_player() -> void:
     player = PLAYER_SCENE.instantiate() as Player
     add_child(player)
     player.position = Vector2.ZERO
+    player.player_died.connect(_on_player_died)
 
 
 func _create_camera() -> void:
     var camera := Camera2D.new()
     player.add_child(camera)
-    camera.position = Vector2.ZERO
-    camera.enabled = true
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
+    camera.enabled = true
 
 
 func _create_joystick() -> void:
@@ -105,6 +89,15 @@ func _create_joystick() -> void:
 func _create_pause_menu() -> void:
     pause_menu = PauseMenu.new()
     add_child(pause_menu)
+
+
+func _create_game_over() -> void:
+    game_over = GameOver.new()
+    add_child(game_over)
+
+
+func _on_player_died() -> void:
+    game_over.show_screen()
 
 
 func _draw() -> void:
