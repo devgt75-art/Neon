@@ -2,101 +2,133 @@
 extends Node2D
 
 const PLAYER_SCENE = preload("res://scenes/Player.tscn")
+const JOYSTICK_SCENE = preload("res://scenes/MobileJoystick.tscn")
 
 const ARENA_SIZE := Vector2(1800, 1800)
-const WALL_THICKNESS := 80.0
-const GRID_SIZE := 100.0
 
 var player: Player
+var joystick: MobileJoystick
 
 
 func _ready() -> void:
+    _create_arena()
+    _create_player()
+    _create_camera()
+    _create_joystick()
+
+
+func _create_arena() -> void:
     queue_redraw()
     _create_walls()
-    _spawn_player()
-
-
-func _draw() -> void:
-    draw_rect(
-        Rect2(-ARENA_SIZE / 2, ARENA_SIZE),
-        Color("#080D1C")
-    )
-
-    var half := ARENA_SIZE / 2
-
-    for x in range(-900, 901, int(GRID_SIZE)):
-        draw_line(
-            Vector2(x, -900),
-            Vector2(x, 900),
-            Color("#14253B"),
-            2.0
-        )
-
-    for y in range(-900, 901, int(GRID_SIZE)):
-        draw_line(
-            Vector2(-900, y),
-            Vector2(900, y),
-            Color("#14253B"),
-            2.0
-        )
-
-    draw_rect(
-        Rect2(-half, ARENA_SIZE),
-        Color("#36E5F2"),
-        false,
-        5.0
-    )
 
 
 func _create_walls() -> void:
-    var half := ARENA_SIZE / 2
+    var wall_color := Color("#17213B")
 
-    _create_wall(
-        Vector2(0, -half.y),
-        Vector2(ARENA_SIZE.x, WALL_THICKNESS)
+    var thickness := 40.0
+    var half_size := ARENA_SIZE / 2.0
+
+    _add_wall(
+        Vector2(0, -half_size.y),
+        Vector2(ARENA_SIZE.x, thickness),
+        wall_color
     )
 
-    _create_wall(
-        Vector2(0, half.y),
-        Vector2(ARENA_SIZE.x, WALL_THICKNESS)
+    _add_wall(
+        Vector2(0, half_size.y),
+        Vector2(ARENA_SIZE.x, thickness),
+        wall_color
     )
 
-    _create_wall(
-        Vector2(-half.x, 0),
-        Vector2(WALL_THICKNESS, ARENA_SIZE.y)
+    _add_wall(
+        Vector2(-half_size.x, 0),
+        Vector2(thickness, ARENA_SIZE.y),
+        wall_color
     )
 
-    _create_wall(
-        Vector2(half.x, 0),
-        Vector2(WALL_THICKNESS, ARENA_SIZE.y)
+    _add_wall(
+        Vector2(half_size.x, 0),
+        Vector2(thickness, ARENA_SIZE.y),
+        wall_color
     )
 
 
-func _create_wall(pos: Vector2, dimensions: Vector2) -> void:
-    var wall := StaticBody2D.new()
-    wall.position = pos
-    wall.collision_layer = 1
-    wall.collision_mask = 0
+func _add_wall(
+    wall_position: Vector2,
+    wall_size: Vector2,
+    wall_color: Color
+) -> void:
+    var body := StaticBody2D.new()
+    body.position = wall_position
+    body.collision_layer = 1
+
+    var shape := RectangleShape2D.new()
+    shape.size = wall_size
 
     var collision := CollisionShape2D.new()
-    var shape := RectangleShape2D.new()
-
-    shape.size = dimensions
     collision.shape = shape
+    body.add_child(collision)
 
-    wall.add_child(collision)
-    add_child(wall)
+    var visual := Polygon2D.new()
+    visual.polygon = PackedVector2Array([
+        Vector2(-wall_size.x / 2, -wall_size.y / 2),
+        Vector2(wall_size.x / 2, -wall_size.y / 2),
+        Vector2(wall_size.x / 2, wall_size.y / 2),
+        Vector2(-wall_size.x / 2, wall_size.y / 2)
+    ])
+    visual.color = wall_color
+    body.add_child(visual)
+
+    add_child(body)
 
 
-func _spawn_player() -> void:
+func _create_player() -> void:
     player = PLAYER_SCENE.instantiate() as Player
-    player.position = Vector2.ZERO
     add_child(player)
+    player.position = Vector2.ZERO
 
+
+func _create_camera() -> void:
     var camera := Camera2D.new()
+    player.add_child(camera)
+    camera.position = Vector2.ZERO
+    camera.enabled = true
     camera.position_smoothing_enabled = true
     camera.position_smoothing_speed = 5.0
-    camera.zoom = Vector2(1.0, 1.0)
 
-    player.add_child(camera)
-    camera.make_current()
+
+func _create_joystick() -> void:
+    joystick = JOYSTICK_SCENE.instantiate() as MobileJoystick
+
+    var canvas := CanvasLayer.new()
+    add_child(canvas)
+    canvas.add_child(joystick)
+
+    player.set_joystick(joystick)
+
+
+func _draw() -> void:
+    var half_size := ARENA_SIZE / 2.0
+
+    for x in range(-900, 901, 100):
+        draw_line(
+            Vector2(x, -900),
+            Vector2(x, 900),
+            Color(0.08, 0.18, 0.28, 0.5),
+            1.0
+        )
+
+    for y in range(-900, 901, 100):
+        draw_line(
+            Vector2(-900, y),
+            Vector2(900, y),
+            Color(0.08, 0.18, 0.28, 0.5),
+            1.0
+        )
+
+    draw_rect(
+        Rect2(-half_size, ARENA_SIZE),
+        Color("#20CFE8"),
+        false,
+        4.0
+    )
