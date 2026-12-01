@@ -7,6 +7,8 @@ var required_experience: int = 100
 var player_level: int = 1
 var total_kills: int = 0
 var best_wave: int = 0
+var current_run_kills: int = 0
+var run_finished: bool = false
 
 
 func _ready() -> void:
@@ -17,6 +19,9 @@ func _ready() -> void:
 	total_kills = Profile.total_kills
 	best_wave = Profile.best_wave
 
+	current_run_kills = 0
+	run_finished = false
+
 	Profile.register_run()
 	Missions.register_run()
 
@@ -25,7 +30,12 @@ func _ready() -> void:
 
 
 func register_enemy_kill() -> void:
+	if run_finished:
+		return
+
 	total_kills += 1
+	current_run_kills += 1
+
 	Profile.total_kills = total_kills
 
 	var multiplier := Difficulty.get_reward_multiplier()
@@ -61,7 +71,7 @@ func add_experience(amount: int) -> void:
 
 
 func register_wave_completed(wave_number: int) -> void:
-	if wave_number <= 0:
+	if wave_number <= 0 or run_finished:
 		return
 
 	var multiplier := Difficulty.get_reward_multiplier()
@@ -87,6 +97,19 @@ func register_wave_completed(wave_number: int) -> void:
 	Achievements.register_wave(wave_number)
 
 	Profile.save_profile()
+
+
+func register_run_finished() -> void:
+	if run_finished:
+		return
+
+	run_finished = true
+	Profile.register_run_kills(current_run_kills)
+	Profile.save_profile()
+
+
+func get_current_run_kills() -> int:
+	return current_run_kills
 
 
 func get_progress_ratio() -> float:
