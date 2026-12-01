@@ -2,138 +2,127 @@
 extends CanvasLayer
 class_name GameHUD
 
+var player: Node
+var progression: Node
+
 var health_label: Label
-var coins_label: Label
 var level_label: Label
 var wave_label: Label
+var coins_label: Label
 var enemies_label: Label
+
 var health_bar: ProgressBar
 var experience_bar: ProgressBar
 
-var player: Player
-var progression: ProgressionManager
+var panel: PanelContainer
+var update_timer: float = 0.0
 
 
 func _ready() -> void:
-    _build_interface()
+	layer = 5
+	_build_interface()
 
 
-func setup(
-    player_node: Player,
-    progression_node: ProgressionManager
-) -> void:
-    player = player_node
-    progression = progression_node
+func setup(player_node: Node, progression_node: Node) -> void:
+	player = player_node
+	progression = progression_node
+	update_display()
 
 
 func _build_interface() -> void:
-    var panel := PanelContainer.new()
-    panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-    panel.offset_bottom = 165
-    panel.add_theme_stylebox_override(
-        "panel",
-        _make_panel_style()
-    )
-    add_child(panel)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
 
-    var layout := VBoxContainer.new()
-    layout.add_theme_constant_override("separation", 8)
-    panel.add_child(layout)
+	panel = PanelContainer.new()
+	panel.position = Vector2(18, 18)
+	panel.custom_minimum_size = Vector2(330, 0)
+	root.add_child(panel)
 
-    var top := HBoxContainer.new()
-    layout.add_child(top)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 7)
+	panel.add_child(layout)
 
-    level_label = _make_label("سطح ۱", 20)
-    wave_label = _make_label("موج ۰", 20)
+	var title := Label.new()
+	title.text = "آخرین بازمانده"
+	title.add_theme_font_size_override("font_size", 23)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(title)
 
-    top.add_child(level_label)
-    top.add_spacer(false)
-    top.add_child(wave_label)
+	health_label = _make_label("سلامتی: 100 / 100")
+	layout.add_child(health_label)
 
-    health_label = _make_label("سلامتی: ۱۰۰ / ۱۰۰", 16)
-    layout.add_child(health_label)
+	health_bar = ProgressBar.new()
+	health_bar.max_value = 100
+	health_bar.value = 100
+	health_bar.show_percentage = false
+	health_bar.custom_minimum_size.y = 13
+	layout.add_child(health_bar)
 
-    health_bar = ProgressBar.new()
-    health_bar.max_value = 100
-    health_bar.value = 100
-    health_bar.show_percentage = false
-    health_bar.custom_minimum_size.y = 14
-    layout.add_child(health_bar)
+	level_label = _make_label("سطح: 1")
+	layout.add_child(level_label)
 
-    experience_bar = ProgressBar.new()
-    experience_bar.max_value = 100
-    experience_bar.value = 0
-    experience_bar.show_percentage = false
-    experience_bar.custom_minimum_size.y = 10
-    layout.add_child(experience_bar)
+	experience_bar = ProgressBar.new()
+	experience_bar.max_value = 100
+	experience_bar.value = 0
+	experience_bar.show_percentage = false
+	experience_bar.custom_minimum_size.y = 10
+	layout.add_child(experience_bar)
 
-    var bottom := HBoxContainer.new()
-    layout.add_child(bottom)
+	wave_label = _make_label("موج: 0")
+	layout.add_child(wave_label)
 
-    coins_label = _make_label("سکه: ۰", 16)
-    enemies_label = _make_label("دشمنان: ۰", 16)
+	enemies_label = _make_label("دشمنان: 0")
+	layout.add_child(enemies_label)
 
-    bottom.add_child(coins_label)
-    bottom.add_spacer(false)
-    bottom.add_child(enemies_label)
-
-
-func _make_label(
-    content: String,
-    font_size: int
-) -> Label:
-    var label := Label.new()
-    label.text = content
-    label.add_theme_font_size_override(
-        "font_size",
-        font_size
-    )
-    label.add_theme_color_override(
-        "font_color",
-        Color("#EAFBFF")
-    )
-    label.layout_direction = Control.LAYOUT_DIRECTION_RTL
-    return label
+	coins_label = _make_label("سکه: 0")
+	layout.add_child(coins_label)
 
 
-func _make_panel_style() -> StyleBoxFlat:
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color(0.025, 0.035, 0.09, 0.92)
-    style.border_color = Color("#20CFE8")
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(12)
-    style.content_margin_left = 18
-    style.content_margin_right = 18
-    style.content_margin_top = 12
-    style.content_margin_bottom = 12
-    return style
-
-
-func update_display() -> void:
-    if is_instance_valid(player):
-        health_label.text = "سلامتی: %d / %d" % [
-            roundi(player.current_health),
-            roundi(player.max_health)
-        ]
-
-        health_bar.max_value = player.max_health
-        health_bar.value = player.current_health
-
-    if is_instance_valid(progression):
-        level_label.text = "سطح %d" % progression.get_level()
-
-        experience_bar.max_value = progression.required_experience
-        experience_bar.value = progression.current_experience
-
-    coins_label.text = "سکه: %d" % PlayerProfile.coins
-
-    var enemies := get_tree().get_nodes_in_group("enemies")
-    enemies_label.text = "دشمنان: %d" % enemies.size()
+func _make_label(value: String) -> Label:
+	var label := Label.new()
+	label.text = value
+	label.add_theme_font_size_override("font_size", 17)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return label
 
 
 func set_wave(value: int) -> void:
-    wave_label.text = "موج %d" % value
+	if wave_label:
+		wave_label.text = "موج: %d" % value
 
 
-func _process(_delta: float) -> void:
-    update_display()
+func update_display() -> void:
+	if not is_instance_valid(player):
+		return
+
+	var current_health: float = float(player.get("current_health"))
+	var maximum_health: float = float(player.get("max_health"))
+
+	health_label.text = "سلامتی: %d / %d" % [
+		int(current_health),
+		int(maximum_health)
+	]
+
+	health_bar.max_value = maxf(maximum_health, 1.0)
+	health_bar.value = current_health
+
+	if is_instance_valid(progression):
+		level_label.text = "سطح: %d" % progression.get_level()
+		experience_bar.max_value = maxf(
+			float(progression.get_required_experience_value()),
+			1.0
+		)
+		experience_bar.value = progression.get_current_experience()
+		enemies_label.text = "دشمنان شکست‌خورده: %d" % progression.get_total_kills()
+
+	coins_label.text = "سکه: %d" % Profile.coins
+
+
+func _process(delta: float) -> void:
+	update_timer += delta
+
+	if update_timer >= 0.2:
+		update_timer = 0.0
+		update_display()
