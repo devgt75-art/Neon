@@ -5,6 +5,7 @@ class_name HeroScreen
 var content: VBoxContainer
 var coins_label: Label
 var status_label: Label
+var close_button: Button
 var is_processing: bool = false
 
 
@@ -17,16 +18,12 @@ func _ready() -> void:
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.006, 0.025, 0.97)
-	background.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
 	margin.add_theme_constant_override("margin_top", 25)
@@ -63,10 +60,10 @@ func _build_screen() -> void:
 	content.add_theme_constant_override("separation", 14)
 	scroll.add_child(content)
 
-	var close_button := Button.new()
+	close_button = Button.new()
 	close_button.text = "بازگشت"
 	close_button.custom_minimum_size = Vector2(0, 52)
-	close_button.pressed.connect(queue_free)
+	close_button.pressed.connect(_close_screen)
 	layout.add_child(close_button)
 
 	_refresh_heroes()
@@ -79,10 +76,23 @@ func _refresh_heroes() -> void:
 
 	coins_label.text = "سکه‌های شما: %d" % Profile.coins
 
-	var heroes := Heroes.get_all_heroes()
+	var heroes: Dictionary = Heroes.get_all_heroes()
 
 	for hero_id in heroes.keys():
 		var data: Dictionary = heroes[hero_id]
+
+		if not data is Dictionary:
+			continue
+
+		if not data.has_all([
+			"name",
+			"description",
+			"health",
+			"damage",
+			"speed",
+			"price"
+		]):
+			continue
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 180)
@@ -125,10 +135,8 @@ func _refresh_heroes() -> void:
 					_select_hero.bind(str(hero_id))
 				)
 		else:
-			action_button.text = "خرید با %d سکه" % maxi(
-				0,
-				int(data["price"])
-			)
+			var price := maxi(0, int(data["price"]))
+			action_button.text = "خرید با %d سکه" % price
 			action_button.disabled = is_processing
 			action_button.pressed.connect(
 				_unlock_hero.bind(str(hero_id))
@@ -136,14 +144,19 @@ func _refresh_heroes() -> void:
 
 		card_layout.add_child(action_button)
 
+	close_button.disabled = is_processing
+
 
 func _select_hero(hero_id: String) -> void:
 	if is_processing:
 		return
 
 	is_processing = true
+	_refresh_heroes()
 
-	if Heroes.select_hero(hero_id):
+	var success: bool = Heroes.select_hero(hero_id)
+
+	if success:
 		status_label.text = "قهرمان با موفقیت انتخاب شد"
 	else:
 		status_label.text = "انتخاب قهرمان ناموفق بود"
@@ -157,11 +170,21 @@ func _unlock_hero(hero_id: String) -> void:
 		return
 
 	is_processing = true
+	_refresh_heroes()
 
-	if Heroes.unlock_hero(hero_id):
+	var success: bool = Heroes.unlock_hero(hero_id)
+
+	if success:
 		status_label.text = "قهرمان جدید آزاد شد"
 	else:
 		status_label.text = "خرید ناموفق بود؛ سکه یا ذخیره‌سازی را بررسی کن"
 
 	is_processing = false
 	_refresh_heroes()
+
+
+func _close_screen() -> void:
+	if is_processing:
+		return
+
+	queue_free()
