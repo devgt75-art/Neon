@@ -1,0 +1,102 @@
+
+extends Node
+class_name DifficultyManager
+
+const DIFFICULTIES := {
+	"easy": {
+		"name": "آسان",
+		"description": "مناسب بازیکنان تازه‌کار",
+		"enemy_health": 0.70,
+		"enemy_damage": 0.70,
+		"enemy_speed": 0.85,
+		"reward_multiplier": 0.80
+	},
+	"normal": {
+		"name": "عادی",
+		"description": "تجربه متعادل و استاندارد",
+		"enemy_health": 1.0,
+		"enemy_damage": 1.0,
+		"enemy_speed": 1.0,
+		"reward_multiplier": 1.0
+	},
+	"hard": {
+		"name": "سخت",
+		"description": "چالش جدی برای بازماندگان حرفه‌ای",
+		"enemy_health": 1.50,
+		"enemy_damage": 1.35,
+		"enemy_speed": 1.20,
+		"reward_multiplier": 1.50
+	}
+}
+
+var selected_difficulty: String = "normal"
+
+
+func _ready() -> void:
+	load_difficulty()
+
+
+func load_difficulty() -> void:
+	var config := ConfigFile.new()
+	var error := config.load("user://difficulty.cfg")
+
+	if error != OK:
+		return
+
+	var saved := str(
+		config.get_value("difficulty", "selected", "normal")
+	)
+
+	if DIFFICULTIES.has(saved):
+		selected_difficulty = saved
+
+
+func save_difficulty() -> void:
+	var config := ConfigFile.new()
+	config.set_value(
+		"difficulty",
+		"selected",
+		selected_difficulty
+	)
+	config.save("user://difficulty.cfg")
+
+
+func select_difficulty(difficulty_id: String) -> bool:
+	if not DIFFICULTIES.has(difficulty_id):
+		return false
+
+	selected_difficulty = difficulty_id
+	save_difficulty()
+	return true
+
+
+func get_current_difficulty() -> Dictionary:
+	return DIFFICULTIES[selected_difficulty].duplicate(true)
+
+
+func get_enemy_health_multiplier() -> float:
+	return float(
+		DIFFICULTIES[selected_difficulty].enemy_health
+	)
+
+
+func get_enemy_damage_multiplier() -> float:
+	return float(
+		DIFFICULTIES[selected_difficulty].enemy_damage
+	)
+
+
+func get_enemy_speed_multiplier() -> float:
+	return float(
+		DIFFICULTIES[selected_difficulty].enemy_speed
+	)
+
+
+func get_reward_multiplier() -> float:
+	return float(
+		DIFFICULTIES[selected_difficulty].reward_multiplier
+	)
+
+
+func get_all_difficulties() -> Dictionary:
+	return DIFFICULTIES.duplicate(true)
