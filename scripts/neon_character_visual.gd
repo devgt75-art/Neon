@@ -72,7 +72,7 @@ func _draw_player() -> void:
 
 	# Ground glow and animated shadow
 	draw_circle(Vector2(0, 22), 17.0 + running * 3.0, Color(0.02, 0.72, 1.0, 0.12))
-	draw_ellipse(Vector2(0, 23), Vector2(15.0, 4.0), Color(0.0, 0.7, 1.0, 0.22))
+	draw_line(Vector2(-15, 23), Vector2(15, 23), Color(0.0, 0.7, 1.0, 0.22), 5.0, true)
 
 	# Legs: two independently animated limbs
 	var leg_a := Vector2(-4.0 - stride * 7.0, 12.0 + y)
