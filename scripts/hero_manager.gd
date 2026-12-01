@@ -116,16 +116,27 @@ func unlock_hero(hero_id: String) -> bool:
 	if unlocked_heroes.has(hero_id):
 		return false
 
-	var price := int(HEROES[hero_id]["price"])
+	var price := maxi(
+		0,
+		int(HEROES[hero_id]["price"])
+	)
 
-	if not Profile.spend_coins(price):
-		return false
+	if price > 0:
+		if not Profile.spend_coins(price):
+			return false
+
+	var previous_earned := Profile.total_coins_earned
 
 	unlocked_heroes.append(hero_id)
 
 	if not save_heroes():
 		unlocked_heroes.erase(hero_id)
-		Profile.add_coins(price)
+
+		if price > 0:
+			Profile.add_coins(price)
+			Profile.total_coins_earned = previous_earned
+			Profile.save_profile()
+
 		return false
 
 	return true
@@ -149,7 +160,12 @@ func select_hero(hero_id: String) -> bool:
 
 
 func get_selected_hero() -> Dictionary:
-	return HEROES[DEFAULT_HERO if not HEROES.has(selected_hero) else selected_hero].duplicate(true)
+	var hero_id := DEFAULT_HERO
+
+	if HEROES.has(selected_hero):
+		hero_id = selected_hero
+
+	return HEROES[hero_id].duplicate(true)
 
 
 func get_hero(hero_id: String) -> Dictionary:
