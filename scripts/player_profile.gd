@@ -30,13 +30,39 @@ func load_profile() -> void:
 	if error != OK:
 		return
 
-	player_name = str(config.get_value("player", "name", "بازمانده"))
-	level = maxi(1, int(config.get_value("player", "level", 1)))
-	experience = maxi(0, int(config.get_value("player", "experience", 0)))
-	coins = maxi(0, int(config.get_value("player", "coins", 0)))
-	total_kills = maxi(0, int(config.get_value("player", "total_kills", 0)))
-	total_runs = maxi(0, int(config.get_value("player", "total_runs", 0)))
-	best_wave = maxi(0, int(config.get_value("player", "best_wave", 0)))
+	player_name = str(
+		config.get_value("player", "name", "بازمانده")
+	)
+
+	level = maxi(
+		1,
+		int(config.get_value("player", "level", 1))
+	)
+
+	experience = maxi(
+		0,
+		int(config.get_value("player", "experience", 0))
+	)
+
+	coins = maxi(
+		0,
+		int(config.get_value("player", "coins", 0))
+	)
+
+	total_kills = maxi(
+		0,
+		int(config.get_value("player", "total_kills", 0))
+	)
+
+	total_runs = maxi(
+		0,
+		int(config.get_value("player", "total_runs", 0))
+	)
+
+	best_wave = maxi(
+		0,
+		int(config.get_value("player", "best_wave", 0))
+	)
 
 	total_waves_completed = maxi(
 		0,
@@ -57,13 +83,20 @@ func load_profile() -> void:
 		config.get_value("player", "last_save_time", "")
 	)
 
-	stats = config.get_value("player", "stats", {})
+	var saved_stats = config.get_value("player", "stats", {})
+
+	if saved_stats is Dictionary:
+		stats = saved_stats.duplicate(true)
+	else:
+		stats = {}
 
 
-func save_profile() -> void:
-	var config := ConfigFile.new()
+func save_profile() -> bool:
+	var previous_save_time := last_save_time
 
 	last_save_time = Time.get_datetime_string_from_system()
+
+	var config := ConfigFile.new()
 
 	config.set_value("player", "name", player_name)
 	config.set_value("player", "level", level)
@@ -73,16 +106,40 @@ func save_profile() -> void:
 	config.set_value("player", "total_runs", total_runs)
 	config.set_value("player", "best_wave", best_wave)
 
-	config.set_value("player", "total_waves_completed", total_waves_completed)
-	config.set_value("player", "total_coins_earned", total_coins_earned)
-	config.set_value("player", "best_run_kills", best_run_kills)
-	config.set_value("player", "last_save_time", last_save_time)
+	config.set_value(
+		"player",
+		"total_waves_completed",
+		total_waves_completed
+	)
+
+	config.set_value(
+		"player",
+		"total_coins_earned",
+		total_coins_earned
+	)
+
+	config.set_value(
+		"player",
+		"best_run_kills",
+		best_run_kills
+	)
+
+	config.set_value(
+		"player",
+		"last_save_time",
+		last_save_time
+	)
+
 	config.set_value("player", "stats", stats)
 
 	var error := config.save(SAVE_PATH)
 
 	if error != OK:
+		last_save_time = previous_save_time
 		push_error("ذخیره اطلاعات بازیکن ناموفق بود: %s" % error)
+		return false
+
+	return true
 
 
 func add_coins(amount: int) -> void:
@@ -91,7 +148,10 @@ func add_coins(amount: int) -> void:
 
 	coins += amount
 	total_coins_earned += amount
-	save_profile()
+
+	if not save_profile():
+		coins -= amount
+		total_coins_earned -= amount
 
 
 func spend_coins(amount: int) -> bool:
@@ -99,37 +159,48 @@ func spend_coins(amount: int) -> bool:
 		return false
 
 	coins -= amount
-	save_profile()
+
+	if not save_profile():
+		coins += amount
+		return false
+
 	return true
 
 
 func update_best_wave(wave: int) -> void:
-	if wave <= best_wave:
+	if wave <= best_wave or wave < 0:
 		return
 
+	var previous_wave := best_wave
 	best_wave = wave
-	save_profile()
+
+	if not save_profile():
+		best_wave = previous_wave
 
 
 func register_run() -> void:
 	total_runs += 1
-	save_profile()
+
+	if not save_profile():
+		total_runs -= 1
 
 
 func register_wave_completed() -> void:
 	total_waves_completed += 1
-	save_profile()
+
+	if not save_profile():
+		total_waves_completed -= 1
 
 
 func register_run_kills(kills: int) -> void:
-	if kills < 0:
+	if kills < 0 or kills <= best_run_kills:
 		return
 
-	if kills <= best_run_kills:
-		return
-
+	var previous_kills := best_run_kills
 	best_run_kills = kills
-	save_profile()
+
+	if not save_profile():
+		best_run_kills = previous_kills
 
 
 func get_player_statistics() -> Dictionary:
