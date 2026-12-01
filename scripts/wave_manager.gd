@@ -18,6 +18,7 @@ var next_wave_timer: Timer
 
 func _ready() -> void:
 	randomize()
+	add_to_group("wave_manager")
 	_create_timers()
 	next_wave_timer.start(3.0)
 
@@ -55,19 +56,25 @@ func _spawn_enemy() -> void:
 	var players := get_tree().get_nodes_in_group("player")
 
 	if players.is_empty():
-		spawn_timer.stop()
 		return
 
-	var target = players[0]
+	var target := players[0] as Node2D
 
 	if not is_instance_valid(target):
 		return
 
-	var enemy = ENEMY_SCENE.instantiate()
+	var enemy := ENEMY_SCENE.instantiate() as Enemy
+
+	if enemy == null:
+		return
 
 	var angle := randf_range(0.0, TAU)
 	var distance := randf_range(550.0, 700.0)
-	var spawn_position: Vector2 = target.global_position + Vector2.from_angle(angle) * distance
+
+	var spawn_position := (
+		target.global_position
+		+ Vector2.from_angle(angle) * distance
+	)
 
 	enemy.speed = 105.0 + wave_number * 5.0
 	enemy.max_health = 40.0 + wave_number * 12.0
@@ -75,9 +82,7 @@ func _spawn_enemy() -> void:
 
 	add_child(enemy)
 	enemy.global_position = spawn_position
-
-	if enemy.has_signal("enemy_died"):
-		enemy.enemy_died.connect(_on_enemy_died)
+	enemy.enemy_died.connect(_on_enemy_died)
 
 	enemies_alive += 1
 	enemies_pending -= 1
@@ -103,3 +108,7 @@ func _check_wave_complete() -> void:
 
 func get_remaining_enemies() -> int:
 	return enemies_alive + enemies_pending
+
+
+func get_wave_number() -> int:
+	return wave_number
