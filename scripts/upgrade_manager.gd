@@ -2,106 +2,90 @@
 extends Node
 class_name UpgradeManager
 
-signal upgrade_purchased(upgrade_id: String)
-signal upgrade_failed(message: String)
+const UPGRADES := {
+	"damage": {
+		"name": "قدرت حمله",
+		"description": "افزایش آسیب گلوله‌ها",
+		"base_cost": 50,
+		"max_level": 10
+	},
+	"fire_rate": {
+		"name": "سرعت شلیک",
+		"description": "افزایش سرعت شلیک",
+		"base_cost": 60,
+		"max_level": 10
+	},
+	"range": {
+		"name": "برد حمله",
+		"description": "افزایش برد شلیک",
+		"base_cost": 45,
+		"max_level": 10
+	},
+	"health": {
+		"name": "سلامتی",
+		"description": "افزایش حداکثر سلامتی",
+		"base_cost": 55,
+		"max_level": 10
+	}
+}
 
-var player: Player
-
-var upgrades := {
-    "damage": {
-        "name": "قدرت گلوله",
-        "description": "افزایش آسیب هر گلوله",
-        "level": 0,
-        "max_level": 10,
-        "base_cost": 50
-    },
-    "fire_rate": {
-        "name": "سرعت شلیک",
-        "description": "افزایش سرعت تیراندازی",
-        "level": 0,
-        "max_level": 10,
-        "base_cost": 75
-    },
-    "range": {
-        "name": "برد حمله",
-        "description": "افزایش محدوده هدف گیری",
-        "level": 0,
-        "max_level": 10,
-        "base_cost": 60
-    },
-    "health": {
-        "name": "سلامتی",
-        "description": "افزایش حداکثر سلامتی",
-        "level": 0,
-        "max_level": 10,
-        "base_cost": 80
-    }
+var upgrade_levels: Dictionary = {
+	"damage": 0,
+	"fire_rate": 0,
+	"range": 0,
+	"health": 0
 }
 
 
-func setup(player_node: Player) -> void:
-    player = player_node
-
-
 func get_upgrade_cost(upgrade_id: String) -> int:
-    if not upgrades.has(upgrade_id):
-        return -1
+	if not UPGRADES.has(upgrade_id):
+		return -1
 
-    var data: Dictionary = upgrades[upgrade_id]
+	var data: Dictionary = UPGRADES[upgrade_id]
+	var level: int = int(upgrade_levels.get(upgrade_id, 0))
 
-    return int(
-        data["base_cost"] * pow(1.65, data["level"])
-    )
+	return int(data["base_cost"]) * (level + 1)
 
 
 func purchase_upgrade(upgrade_id: String) -> bool:
-    if not upgrades.has(upgrade_id):
-        upgrade_failed.emit("ارتقای موردنظر پیدا نشد")
-        return false
+	if not UPGRADES.has(upgrade_id):
+		return false
 
-    if not is_instance_valid(player):
-        upgrade_failed.emit("بازیکن در دسترس نیست")
-        return false
+	var data: Dictionary = UPGRADES[upgrade_id]
+	var current_level: int = int(upgrade_levels.get(upgrade_id, 0))
 
-    var data: Dictionary = upgrades[upgrade_id]
+	if current_level >= int(data["max_level"]):
+		return false
 
-    if data["level"] >= data["max_level"]:
-        upgrade_failed.emit("این ارتقا به حداکثر رسیده است")
-        return false
+	var cost := get_upgrade_cost(upgrade_id)
 
-    var cost := get_upgrade_cost(upgrade_id)
+	if Profile.coins < cost:
+		return false
 
-    if PlayerProfile.coins < cost:
-        upgrade_failed.emit("سکه کافی ندارید")
-        return false
+	Profile.coins -= cost
+	upgrade_levels[upgrade_id] = current_level + 1
 
-    PlayerProfile.coins -= cost
-    data["level"] += 1
-
-    upgrades[upgrade_id] = data
-
-    _apply_upgrade(upgrade_id)
-
-    PlayerProfile.save_profile()
-    upgrade_purchased.emit(upgrade_id)
-
-    return true
+	Profile.save_profile()
+	return true
 
 
-func _apply_upgrade(upgrade_id: String) -> void:
-    match upgrade_id:
-        "damage":
-            player.projectile_damage += 8.0
+func get_upgrade_level(upgrade_id: String) -> int:
+	return int(upgrade_levels.get(upgrade_id, 0))
 
-        "fire_rate":
-            player.fire_rate = maxf(
-                0.12,
-                player.fire_rate - 0.06
-            )
 
-        "range":
-            player.attack_range += 75.0
+func get_upgrade_name(upgrade_id: String) -> String:
+	if not UPGRADES.has(upgrade_id):
+		return ""
 
-        "health":
-            player.max_health += 20.0
-            player.current_health += 20.0
+	return str(UPGRADES[upgrade_id]["name"])
+
+
+func get_upgrade_description(upgrade_id: String) -> String:
+	if not UPGRADES.has(upgrade_id):
+		return ""
+
+	return str(UPGRADES[upgrade_id]["description"])
+
+
+func get_all_upgrades() -> Dictionary:
+	return UPGRADES.duplicate(true)
