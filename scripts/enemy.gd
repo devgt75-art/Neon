@@ -2,86 +2,98 @@
 extends CharacterBody2D
 class_name Enemy
 
-signal enemy_died(enemy: Enemy)
+signal enemy_died
 
-@export var move_speed: float = 115.0
+@export var speed: float = 105.0
 @export var max_health: float = 40.0
 @export var contact_damage: float = 10.0
-@export var attack_interval: float = 1.0
+@export var attack_interval: float = 0.8
 
 var current_health: float
+var attack_cooldown: float = 0.0
 var target: Node2D
-var attack_timer: float = 0.0
-var is_alive: bool = true
+var is_dead: bool = false
 
 
 func _ready() -> void:
-    current_health = max_health
-    add_to_group("enemies")
+	current_health = max_health
+	add_to_group("enemies")
+
+	var attack_area := get_node_or_null("AttackArea")
+
+	if attack_area is Area2D:
+		attack_area.body_entered.connect(_on_attack_area_body_entered)
 
 
 func _physics_process(delta: float) -> void:
-    if not is_alive:
-        return
+	if is_dead:
+		return
 
-    if not is_instance_valid(target):
-        var players := get_tree().get_nodes_in_group("player")
+	attack_cooldown = maxf(0.0, attack_cooldown - delta)
 
-        if players.size() > 0:
-            target = players[0] as Node2D
+	if not is_instance_valid(target):
+		_find_target()
 
-    if not is_instance_valid(target):
-        velocity = Vector2.ZERO
-        return
+	if is_instance_valid(target):
+		var direction := global_position.direction_to(target.global_position)
+		velocity = direction * speed
+	else:
+		velocity = Vector2.ZERO
 
-    var direction := global_position.direction_to(
-        target.global_position
-    )
-
-    velocity = direction * move_speed
-    move_and_slide()
-
-    _handle_contact_damage(delta)
+	move_and_slide()
 
 
-func _handle_contact_damage(delta: float) -> void:
-    attack_timer -= delta
+func _find_target() -> void:
+	var players := get_tree().get_nodes_in_group("player")
 
-    if attack_timer > 0.0:
-        return
+	if players.is_empty():
+		target = null
+		return
 
-    for body in $AttackArea.get_overlapping_bodies():
-        if body.is_in_group("player") and body.has_method("take_damage"):
-            body.take_damage(contact_damage)
-            attack_timer = attack_interval
-            return
+	target = players[0] as Node2D
+
+
+func _on_attack_area_body_entered(body: Node2D) -> void:
+	if is_dead:
+		return
+
+	if body.is_in_group("player"):
+		_attack_player(body)
+
+
+func _attack_player(body: Node2D) -> void:
+	if attack_cooldown > 0.0:
+		return
+
+	if not body.has_method("take_damage"):
+		return
+
+	body.take_damage(contact_damage)
+	attack_cooldown = attack_interval
 
 
 func take_damage(amount: float) -> void:
-    if not is_alive or amount <= 0.0:
-        return
+	if is_dead or amount <= 0.0:
+		return
 
-    current_health = maxf(
-        0.0,
-        current_health - amount
-    )
+	current_health -= amount
 
-    if current_health <= 0.0:
-        die()
+	if current_health <= 0.0:
+		die()
 
 
 func die() -> void:
-    if not is_alive:
-        return
+	if is_dead:
+		return
 
-    is_alive = false
-    enemy_died.emit(self)
+	is_dead = true
+	velocity = Vector2.ZERO
 
-    var managers := get_tree().get_nodes_in_group(
-        "progression_manager"
-    )
+	var managers := get_tree().get_nodes_in_group("progression_manager")
 
-    if not managers.is_empty():
-        managers[0].register_enemy_kill()
+	if not managers.is_empty():
+		if managers[0].has_method("register_enemy_kill"):
+			managers[0].register_enemy_kill()
 
-    queue_free()
+	enemy_died.emit()
+	queue_free()
