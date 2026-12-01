@@ -28,14 +28,23 @@ func _build_screen() -> void:
 	add_child(background)
 
 	panel = PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER)
-	panel.custom_minimum_size = Vector2(560, 800)
-	panel.position = Vector2(-280, -400)
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panel.offset_left = 18
+	panel.offset_top = 45
+	panel.offset_right = -18
+	panel.offset_bottom = -45
 	add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+
 	var content := VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_theme_constant_override("separation", 18)
-	panel.add_child(content)
+	scroll.add_child(content)
 
 	var title := Label.new()
 	title.text = "تنظیمات بازی"
@@ -79,7 +88,7 @@ func _build_screen() -> void:
 
 	status_label = Label.new()
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.text = ""
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(status_label)
 
 	var reset_button := Button.new()
@@ -109,6 +118,7 @@ func _add_slider(parent: VBoxContainer, title_text: String) -> HSlider:
 	slider.max_value = 1.0
 	slider.step = 0.05
 	slider.custom_minimum_size.y = 36
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	group.add_child(slider)
 
 	slider.value_changed.connect(_on_volume_changed.bind(slider))
@@ -169,7 +179,7 @@ func _on_close_pressed() -> void:
 	if Settings.save_settings():
 		status_label.text = "تنظیمات ذخیره شد"
 		closed.emit()
-		hide()
+		queue_free()
 	else:
 		status_label.text = "ذخیره تنظیمات ناموفق بود"
 
@@ -180,5 +190,5 @@ func open() -> void:
 
 
 func close() -> void:
-	hide()
 	closed.emit()
+	queue_free()
