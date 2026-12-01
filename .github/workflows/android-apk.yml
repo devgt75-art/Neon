@@ -1,0 +1,44 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scenes/**"
+      - "scripts/**"
+      - "icon.svg"
+      - ".github/workflows/android-apk.yml"
+
+jobs:
+  build-debug-apk:
+    name: Export installable debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Export APK with Godot 4.3 Android toolchain
+        run: |
+          mkdir -p "$PWD/builds"
+          docker run --rm \
+            -v "$PWD:/project" \
+            -w /project \
+            barichello/godot-ci:4.3 \
+            godot --headless --path . --export-debug "Android" builds/NeonSurvivor-debug.apk
+
+      - name: Verify APK exists
+        run: |
+          test -s builds/NeonSurvivor-debug.apk
+          file builds/NeonSurvivor-debug.apk
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeonSurvivor-debug-apk
+          path: builds/NeonSurvivor-debug.apk
+          if-no-files-found: error
+          retention-days: 14
