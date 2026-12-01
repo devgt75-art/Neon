@@ -16,6 +16,7 @@ var language: String = "fa"
 func _ready() -> void:
 	load_settings()
 	apply_audio_settings()
+	apply_graphics_settings()
 
 
 func load_settings() -> void:
@@ -57,7 +58,7 @@ func load_settings() -> void:
 		language = "fa"
 
 
-func save_settings() -> void:
+func save_settings() -> bool:
 	var config := ConfigFile.new()
 
 	config.set_value("audio", "master", master_volume)
@@ -72,6 +73,9 @@ func save_settings() -> void:
 
 	if error != OK:
 		push_error("ذخیره تنظیمات ناموفق بود")
+		return false
+
+	return true
 
 
 func apply_audio_settings() -> void:
@@ -87,13 +91,33 @@ func _apply_audio(bus_name: String, value: float) -> void:
 		push_warning("کانال صوتی پیدا نشد: " + bus_name)
 		return
 
-	AudioServer.set_bus_mute(bus_index, value <= 0.001)
+	var safe_value := clampf(value, 0.0, 1.0)
 
-	if value > 0.001:
+	AudioServer.set_bus_mute(
+		bus_index,
+		safe_value <= 0.001
+	)
+
+	if safe_value > 0.001:
 		AudioServer.set_bus_volume_db(
 			bus_index,
-			linear_to_db(value)
+			linear_to_db(safe_value)
 		)
+
+
+func apply_graphics_settings() -> void:
+	var viewport := get_viewport()
+
+	if viewport == null:
+		return
+
+	match quality_level:
+		0:
+			viewport.scaling_3d_scale = 0.75
+		1:
+			viewport.scaling_3d_scale = 0.90
+		2:
+			viewport.scaling_3d_scale = 1.0
 
 
 func set_master_volume(value: float) -> void:
@@ -119,8 +143,17 @@ func set_vibration_enabled(value: bool) -> void:
 	save_settings()
 
 
+func vibrate(duration_ms: int = 100) -> void:
+	if not vibration_enabled:
+		return
+
+	var safe_duration := clampi(duration_ms, 1, 1000)
+	Input.vibrate_handheld(safe_duration)
+
+
 func set_quality_level(value: int) -> void:
 	quality_level = clampi(value, 0, 2)
+	apply_graphics_settings()
 	save_settings()
 
 
@@ -141,4 +174,5 @@ func reset_settings() -> void:
 	language = "fa"
 
 	apply_audio_settings()
+	apply_graphics_settings()
 	save_settings()
