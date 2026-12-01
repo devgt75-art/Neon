@@ -4,33 +4,40 @@ class_name MobileJoystick
 
 @export var joystick_radius: float = 85.0
 @export var knob_radius: float = 35.0
+@export var dead_zone: float = 0.08
 
 var direction: Vector2 = Vector2.ZERO
 var is_dragging: bool = false
 var touch_index: int = -1
 
-var joystick_center: Vector2
-var knob_position: Vector2
+var joystick_center: Vector2 = Vector2.ZERO
+var knob_position: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(200, 200)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	clip_contents = false
 
-	joystick_center = size / 2.0
-	knob_position = joystick_center
+	joystick_radius = maxf(20.0, joystick_radius)
+	knob_radius = clampf(knob_radius, 5.0, joystick_radius)
 
+	_update_center()
 	queue_redraw()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED:
-		joystick_center = size / 2.0
+		_update_center()
 
-		if not is_dragging:
-			knob_position = joystick_center
 
-		queue_redraw()
+func _update_center() -> void:
+	joystick_center = size / 2.0
+
+	if not is_dragging:
+		knob_position = joystick_center
+
+	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -41,8 +48,10 @@ func _gui_input(event: InputEvent) -> void:
 
 			is_dragging = true
 			touch_index = event.index
+
 			_update_joystick(event.position)
 			accept_event()
+
 		elif event.index == touch_index:
 			_release_joystick()
 			accept_event()
@@ -52,15 +61,39 @@ func _gui_input(event: InputEvent) -> void:
 			_update_joystick(event.position)
 			accept_event()
 
+	elif event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if event.pressed:
+				if not is_dragging:
+					is_dragging = true
+					touch_index = -2
+					_update_joystick(event.position)
+			elif touch_index == -2:
+				_release_joystick()
+			accept_event()
+
+	elif event is InputEventMouseMotion:
+		if is_dragging and touch_index == -2:
+			_update_joystick(event.position)
+			accept_event()
+
 
 func _update_joystick(position: Vector2) -> void:
+	if joystick_radius <= 0.0:
+		return
+
 	var offset := position - joystick_center
 
-	if offset.length() > joystick_radius:
-		offset = offset.normalized() * joystick_radius
+	offset = offset.limit_length(joystick_radius)
 
 	knob_position = joystick_center + offset
-	direction = offset / joystick_radius
+
+	var normalized_direction := offset / joystick_radius
+
+	if normalized_direction.length() < dead_zone:
+		direction = Vector2.ZERO
+	else:
+		direction = normalized_direction.limit_length(1.0)
 
 	queue_redraw()
 
@@ -68,6 +101,7 @@ func _update_joystick(position: Vector2) -> void:
 func _release_joystick() -> void:
 	is_dragging = false
 	touch_index = -1
+
 	direction = Vector2.ZERO
 	knob_position = joystick_center
 
