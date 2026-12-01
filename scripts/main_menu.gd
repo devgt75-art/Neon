@@ -8,6 +8,7 @@ var mission_instance: MissionScreen
 var achievement_instance: AchievementScreen
 var hero_instance: HeroScreen
 var difficulty_instance: DifficultyScreen
+var statistics_instance: StatisticsScreen
 
 
 func _ready() -> void:
@@ -56,6 +57,7 @@ func _build_menu() -> void:
 	layout.add_child(profile_label)
 
 	_add_menu_button(layout, "شروع بازی", _start_game)
+	_add_menu_button(layout, "آمار بازیکن", _open_statistics)
 	_add_menu_button(layout, "فروشگاه ارتقا", _open_shop)
 	_add_menu_button(layout, "قهرمان‌ها", _open_heroes)
 	_add_menu_button(layout, "مأموریت‌ها", _open_missions)
@@ -91,6 +93,19 @@ func _add_menu_button(
 
 func _start_game() -> void:
 	get_tree().change_scene_to_file("res://scenes/Arena.tscn")
+
+
+func _open_statistics() -> void:
+	if is_instance_valid(statistics_instance):
+		return
+
+	statistics_instance = StatisticsScreen.new()
+	get_tree().root.add_child(statistics_instance)
+	statistics_instance.tree_exited.connect(_on_statistics_closed)
+
+
+func _on_statistics_closed() -> void:
+	statistics_instance = null
 
 
 func _open_shop() -> void:
