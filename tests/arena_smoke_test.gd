@@ -30,6 +30,11 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
+	if player.get_node_or_null("Visual") == null:
+		push_error("Animated player visual rig is missing")
+		quit(1)
+		return
+
 	if wave_manager == null:
 		push_error("WaveManager was not created in Arena")
 		quit(1)
@@ -45,5 +50,11 @@ func _run_smoke_test() -> void:
 		quit(1)
 		return
 
-	print("Arena smoke test passed: player, HUD scene, first wave and enemy spawn are active.")
+	var first_enemy = get_nodes_in_group("enemies")[0]
+	if first_enemy.get_node_or_null("Visual") == null:
+		push_error("Animated enemy visual rig is missing")
+		quit(1)
+		return
+
+	print("Arena smoke test passed: player, animated rigs, HUD, first wave and enemy spawn are active.")
 	quit(0)
