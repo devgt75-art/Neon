@@ -1,0 +1,28 @@
+
+# Godot cache and temporary files
+.godot/
+.import/
+.export/
+
+# Generated builds
+build/
+dist/
+exports/
+*.apk
+*.aab
+*.pck
+
+# Debug and log files
+*.log
+logs/
+
+# Editor and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
