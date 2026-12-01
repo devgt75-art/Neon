@@ -43,6 +43,9 @@ func load_missions() -> void:
 	var config := ConfigFile.new()
 	var error := config.load(SAVE_PATH)
 
+	progress.clear()
+	claimed.clear()
+
 	for mission_id in MISSIONS.keys():
 		progress[mission_id] = 0
 		claimed[mission_id] = false
@@ -64,34 +67,56 @@ func load_missions() -> void:
 		)
 
 
-func save_missions() -> void:
+func save_missions() -> bool:
 	var config := ConfigFile.new()
 
 	for mission_id in MISSIONS.keys():
-		config.set_value("progress", mission_id, progress[mission_id])
-		config.set_value("claimed", mission_id, claimed[mission_id])
+		config.set_value(
+			"progress",
+			mission_id,
+			int(progress.get(mission_id, 0))
+		)
+
+		config.set_value(
+			"claimed",
+			mission_id,
+			bool(claimed.get(mission_id, false))
+		)
 
 	var error := config.save(SAVE_PATH)
 
 	if error != OK:
-		push_error("ذخیره مأموریت‌ها ناموفق بود")
+		push_error("ذخیره مأموریت‌ها ناموفق بود: %s" % error)
+		return false
+
+	return true
 
 
 func add_progress(mission_id: String, amount: int = 1) -> void:
 	if not MISSIONS.has(mission_id):
 		return
 
-	if amount <= 0 or bool(claimed.get(mission_id, false)):
+	if amount <= 0:
+		return
+
+	if bool(claimed.get(mission_id, false)):
 		return
 
 	var target := int(MISSIONS[mission_id]["target"])
+	var previous_progress := int(progress.get(mission_id, 0))
 
-	progress[mission_id] = mini(
-		int(progress.get(mission_id, 0)) + amount,
+	var new_progress := mini(
+		previous_progress + amount,
 		target
 	)
 
-	save_missions()
+	if new_progress == previous_progress:
+		return
+
+	progress[mission_id] = new_progress
+
+	if not save_missions():
+		progress[mission_id] = previous_progress
 
 
 func register_kill() -> void:
@@ -110,8 +135,14 @@ func register_wave(wave_number: int) -> void:
 	if bool(claimed.get("reach_wave_5", false)):
 		return
 
+	var previous_progress := int(
+		progress.get("reach_wave_5", 0)
+	)
+
 	progress["reach_wave_5"] = 5
-	save_missions()
+
+	if not save_missions():
+		progress["reach_wave_5"] = previous_progress
 
 
 func is_completed(mission_id: String) -> bool:
@@ -135,9 +166,23 @@ func claim_reward(mission_id: String) -> bool:
 
 	var reward := int(MISSIONS[mission_id]["reward"])
 
-	Profile.add_coins(reward)
 	claimed[mission_id] = true
-	save_missions()
+
+	if not save_missions():
+		claimed[mission_id] = false
+		return false
+
+	var previous_coins := Profile.coins
+
+	Profile.add_coins(reward)
+
+	if Profile.coins != previous_coins + reward:
+		claimed[mission_id] = false
+
+		if not save_missions():
+			push_error("بازگردانی وضعیت مأموریت ناموفق بود")
+
+		return false
 
 	return true
 
