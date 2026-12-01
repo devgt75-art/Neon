@@ -5,6 +5,7 @@ class_name UpgradeShop
 var coin_label: Label
 var status_label: Label
 var upgrade_container: VBoxContainer
+var is_processing: bool = false
 
 
 func _ready() -> void:
@@ -17,15 +18,11 @@ func _ready() -> void:
 func _build_interface() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.005, 0.025, 0.96)
-	background.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
 	margin.add_theme_constant_override("margin_top", 25)
@@ -78,15 +75,16 @@ func _refresh_shop() -> void:
 	coin_label.text = "سکه‌های شما: %d" % Profile.coins
 
 	for child in upgrade_container.get_children():
+		upgrade_container.remove_child(child)
 		child.queue_free()
 
-	var upgrades := Upgrades.get_all_upgrades()
+	var upgrades: Dictionary = Upgrades.get_all_upgrades()
 
 	for upgrade_id in upgrades.keys():
 		var data: Dictionary = upgrades[upgrade_id]
-		var level := Upgrades.get_upgrade_level(upgrade_id)
-		var cost := Upgrades.get_upgrade_cost(upgrade_id)
-		var max_level := int(data["max_level"])
+		var level: int = Upgrades.get_upgrade_level(upgrade_id)
+		var cost: int = Upgrades.get_upgrade_cost(upgrade_id)
+		var max_level: int = int(data["max_level"])
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size.y = 125
@@ -121,6 +119,7 @@ func _refresh_shop() -> void:
 			buy_button.disabled = true
 		else:
 			buy_button.text = "ارتقا - %d سکه" % cost
+			buy_button.disabled = is_processing
 			buy_button.pressed.connect(
 				_buy_upgrade.bind(str(upgrade_id))
 			)
@@ -129,13 +128,25 @@ func _refresh_shop() -> void:
 
 
 func _buy_upgrade(upgrade_id: String) -> void:
-	if Upgrades.purchase_upgrade(upgrade_id):
+	if is_processing:
+		return
+
+	is_processing = true
+	_refresh_shop()
+
+	var success: bool = Upgrades.purchase_upgrade(upgrade_id)
+
+	if success:
 		status_label.text = "ارتقا با موفقیت خریداری شد!"
 	else:
-		status_label.text = "سکه کافی نیست یا ارتقا به حداکثر رسیده است."
+		status_label.text = "خرید انجام نشد؛ سکه یا ذخیره‌سازی را بررسی کن."
 
+	is_processing = false
 	_refresh_shop()
 
 
 func _close_shop() -> void:
+	if is_processing:
+		return
+
 	queue_free()
