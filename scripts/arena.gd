@@ -26,6 +26,11 @@ func _ready() -> void:
 
 	_create_arena()
 	_create_player()
+
+	if not is_instance_valid(player):
+		push_error("ساخت بازیکن ناموفق بود")
+		return
+
 	_create_camera()
 	_create_joystick()
 	_create_progression()
@@ -99,15 +104,21 @@ func _create_wall(wall_size: Vector2, wall_position: Vector2) -> void:
 
 func _create_player() -> void:
 	player = PLAYER_SCENE.instantiate() as Player
-	player.position = ARENA_SIZE / 2.0
 
+	if player == null:
+		push_error("ساخت بازیکن ناموفق بود")
+		return
+
+	player.position = ARENA_SIZE / 2.0
 	add_child(player)
 
-	if player.has_signal("player_died"):
-		player.player_died.connect(_on_player_died)
+	player.player_died.connect(_on_player_died)
 
 
 func _create_camera() -> void:
+	if not is_instance_valid(player):
+		return
+
 	var camera := Camera2D.new()
 	camera.position = Vector2.ZERO
 	camera.zoom = Vector2(1.0, 1.0)
@@ -122,13 +133,20 @@ func _create_camera() -> void:
 
 
 func _create_joystick() -> void:
+	if not is_instance_valid(player):
+		return
+
 	joystick_layer = CanvasLayer.new()
 	joystick_layer.layer = 10
 	add_child(joystick_layer)
 
 	joystick = JOYSTICK_SCENE.instantiate() as MobileJoystick
-	joystick_layer.add_child(joystick)
 
+	if joystick == null:
+		push_error("ساخت جوی‌استیک ناموفق بود")
+		return
+
+	joystick_layer.add_child(joystick)
 	player.set_joystick(joystick)
 
 
@@ -184,6 +202,9 @@ func _on_player_died() -> void:
 		return
 
 	game_has_ended = true
+
+	if is_instance_valid(wave_manager):
+		wave_manager.stop_run()
 
 	if is_instance_valid(pause_menu):
 		pause_menu.hide_for_game_over()
