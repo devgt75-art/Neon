@@ -5,6 +5,8 @@ class_name AchievementScreen
 var content: VBoxContainer
 var coins_label: Label
 var status_label: Label
+var close_button: Button
+var is_processing: bool = false
 
 
 func _ready() -> void:
@@ -16,15 +18,12 @@ func _ready() -> void:
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.006, 0.025, 0.97)
-	background.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
 	margin.add_theme_constant_override("margin_top", 25)
@@ -61,10 +60,10 @@ func _build_screen() -> void:
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(status_label)
 
-	var close_button := Button.new()
+	close_button = Button.new()
 	close_button.text = "بازگشت"
 	close_button.custom_minimum_size = Vector2(0, 52)
-	close_button.pressed.connect(queue_free)
+	close_button.pressed.connect(_close_screen)
 	layout.add_child(close_button)
 
 	_refresh_achievements()
@@ -72,14 +71,23 @@ func _build_screen() -> void:
 
 func _refresh_achievements() -> void:
 	for child in content.get_children():
+		content.remove_child(child)
 		child.queue_free()
 
 	coins_label.text = "سکه‌های شما: %d" % Profile.coins
 
-	var achievements := Achievements.get_all_achievements()
+	var achievements: Dictionary = Achievements.get_all_achievements()
 
 	for achievement_id in achievements.keys():
 		var data: Dictionary = achievements[achievement_id]
+
+		if not data.has_all([
+			"title",
+			"description",
+			"target",
+			"reward"
+		]):
+			continue
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 125)
@@ -91,9 +99,7 @@ func _refresh_achievements() -> void:
 
 		var achievement_title := Label.new()
 		achievement_title.text = str(data["title"])
-		achievement_title.add_theme_font_size_override(
-			"font_size", 19
-		)
+		achievement_title.add_theme_font_size_override("font_size", 19)
 		card_layout.add_child(achievement_title)
 
 		var description := Label.new()
@@ -101,27 +107,27 @@ func _refresh_achievements() -> void:
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card_layout.add_child(description)
 
-		var target := int(data["target"])
-		var progress := Achievements.get_progress(achievement_id)
-		var unlocked := Achievements.is_unlocked(achievement_id)
-		var claimed := Achievements.is_claimed(achievement_id)
+		var target: int = maxi(1, int(data["target"]))
+		var progress: int = Achievements.get_progress(achievement_id)
+		var unlocked: bool = Achievements.is_unlocked(achievement_id)
+		var claimed: bool = Achievements.is_claimed(achievement_id)
 
 		var progress_label := Label.new()
 		progress_label.text = "پیشرفت: %d / %d" % [
-			progress,
+			clampi(progress, 0, target),
 			target
 		]
 		card_layout.add_child(progress_label)
 
 		var progress_bar := ProgressBar.new()
-		progress_bar.max_value = maxf(float(target), 1.0)
-		progress_bar.value = progress
+		progress_bar.max_value = target
+		progress_bar.value = clampf(float(progress), 0.0, float(target))
 		progress_bar.show_percentage = false
 		progress_bar.custom_minimum_size = Vector2(0, 12)
 		card_layout.add_child(progress_bar)
 
 		var reward_label := Label.new()
-		reward_label.text = "جایزه: %d سکه" % int(data["reward"])
+		reward_label.text = "جایزه: %d سکه" % maxi(0, int(data["reward"]))
 		card_layout.add_child(reward_label)
 
 		var reward_button := Button.new()
@@ -132,6 +138,7 @@ func _refresh_achievements() -> void:
 			reward_button.disabled = true
 		elif unlocked:
 			reward_button.text = "دریافت جایزه"
+			reward_button.disabled = is_processing
 			reward_button.pressed.connect(
 				_claim_reward.bind(str(achievement_id))
 			)
@@ -141,11 +148,29 @@ func _refresh_achievements() -> void:
 
 		card_layout.add_child(reward_button)
 
+	close_button.disabled = is_processing
+
 
 func _claim_reward(achievement_id: String) -> void:
-	if Achievements.claim_reward(achievement_id):
+	if is_processing:
+		return
+
+	is_processing = true
+	_refresh_achievements()
+
+	var success: bool = Achievements.claim_reward(achievement_id)
+
+	if success:
 		status_label.text = "جایزه با موفقیت دریافت شد!"
 	else:
-		status_label.text = "امکان دریافت جایزه وجود ندارد."
+		status_label.text = "دریافت جایزه ناموفق بود؛ ذخیره‌سازی را بررسی کن."
 
+	is_processing = false
 	_refresh_achievements()
+
+
+func _close_screen() -> void:
+	if is_processing:
+		return
+
+	queue_free()
