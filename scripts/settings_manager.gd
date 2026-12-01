@@ -1,100 +1,113 @@
 
 extends Node
-class_name GameSettings
 
-const SAVE_PATH := "user://settings.cfg"
+const SETTINGS_PATH := "user://settings.cfg"
 
 var master_volume: float = 1.0
-var music_volume: float = 0.8
+var music_volume: float = 0.7
 var sfx_volume: float = 1.0
+
 var vibration_enabled: bool = true
-var graphics_quality: int = 2
+var quality_level: int = 2
+var language: String = "fa"
+
 
 func _ready() -> void:
-    load_settings()
-    apply_settings()
+	load_settings()
 
-func save_settings() -> void:
-    var config := ConfigFile.new()
-
-    config.set_value("audio", "master", master_volume)
-    config.set_value("audio", "music", music_volume)
-    config.set_value("audio", "sfx", sfx_volume)
-
-    config.set_value("game", "vibration", vibration_enabled)
-    config.set_value("game", "quality", graphics_quality)
-
-    var error := config.save(SAVE_PATH)
-
-    if error != OK:
-        push_error("ذخیره تنظیمات انجام نشد: %s" % error)
 
 func load_settings() -> void:
-    var config := ConfigFile.new()
-    var error := config.load(SAVE_PATH)
+	var config := ConfigFile.new()
+	var error := config.load(SETTINGS_PATH)
 
-    if error != OK:
-        return
+	if error != OK:
+		return
 
-    master_volume = clampf(
-        float(config.get_value("audio", "master", 1.0)), 0.0, 1.0
-    )
-    music_volume = clampf(
-        float(config.get_value("audio", "music", 0.8)), 0.0, 1.0
-    )
-    sfx_volume = clampf(
-        float(config.get_value("audio", "sfx", 1.0)), 0.0, 1.0
-    )
+	master_volume = clampf(
+		float(config.get_value("audio", "master", 1.0)),
+		0.0, 1.0
+	)
 
-    vibration_enabled = bool(
-        config.get_value("game", "vibration", true)
-    )
+	music_volume = clampf(
+		float(config.get_value("audio", "music", 0.7)),
+		0.0, 1.0
+	)
 
-    graphics_quality = clampi(
-        int(config.get_value("game", "quality", 2)), 0, 2
-    )
+	sfx_volume = clampf(
+		float(config.get_value("audio", "sfx", 1.0)),
+		0.0, 1.0
+	)
 
-func apply_settings() -> void:
-    _set_bus_volume("Master", master_volume)
-    _set_bus_volume("Music", music_volume)
-    _set_bus_volume("SFX", sfx_volume)
+	vibration_enabled = bool(
+		config.get_value("gameplay", "vibration", true)
+	)
 
-func _set_bus_volume(bus_name: String, value: float) -> void:
-    var index := AudioServer.get_bus_index(bus_name)
+	quality_level = clampi(
+		int(config.get_value("graphics", "quality", 2)),
+		0, 2
+	)
 
-    if index < 0:
-        return
+	language = str(
+		config.get_value("general", "language", "fa")
+	)
 
-    if value <= 0.001:
-        AudioServer.set_bus_volume_db(index, -80.0)
-    else:
-        AudioServer.set_bus_volume_db(
-            index, linear_to_db(value)
-        )
+
+func save_settings() -> void:
+	var config := ConfigFile.new()
+
+	config.set_value("audio", "master", master_volume)
+	config.set_value("audio", "music", music_volume)
+	config.set_value("audio", "sfx", sfx_volume)
+
+	config.set_value("gameplay", "vibration", vibration_enabled)
+	config.set_value("graphics", "quality", quality_level)
+	config.set_value("general", "language", language)
+
+	var error := config.save(SETTINGS_PATH)
+
+	if error != OK:
+		push_error("ذخیره تنظیمات ناموفق بود")
+
 
 func set_master_volume(value: float) -> void:
-    master_volume = clampf(value, 0.0, 1.0)
-    apply_settings()
-    save_settings()
+	master_volume = clampf(value, 0.0, 1.0)
+	save_settings()
+
 
 func set_music_volume(value: float) -> void:
-    music_volume = clampf(value, 0.0, 1.0)
-    apply_settings()
-    save_settings()
+	music_volume = clampf(value, 0.0, 1.0)
+	save_settings()
+
 
 func set_sfx_volume(value: float) -> void:
-    sfx_volume = clampf(value, 0.0, 1.0)
-    apply_settings()
-    save_settings()
+	sfx_volume = clampf(value, 0.0, 1.0)
+	save_settings()
 
-func set_vibration(value: bool) -> void:
-    vibration_enabled = value
-    save_settings()
 
-func vibrate() -> void:
-    if vibration_enabled and OS.has_feature("mobile"):
-        Input.vibrate_handheld(40)
+func set_vibration_enabled(value: bool) -> void:
+	vibration_enabled = value
+	save_settings()
 
-func set_graphics_quality(value: int) -> void:
-    graphics_quality = clampi(value, 0, 2)
-    save_settings()
+
+func set_quality_level(value: int) -> void:
+	quality_level = clampi(value, 0, 2)
+	save_settings()
+
+
+func set_language(value: String) -> void:
+	if value not in ["fa", "en"]:
+		return
+
+	language = value
+	save_settings()
+
+
+func reset_settings() -> void:
+	master_volume = 1.0
+	music_volume = 0.7
+	sfx_volume = 1.0
+	vibration_enabled = true
+	quality_level = 2
+	language = "fa"
+
+	save_settings()
