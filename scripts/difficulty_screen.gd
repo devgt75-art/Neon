@@ -1,0 +1,124 @@
+
+extends CanvasLayer
+class_name DifficultyScreen
+
+var content: VBoxContainer
+var status_label: Label
+
+
+func _ready() -> void:
+	layer = 50
+	_build_screen()
+
+
+func _build_screen() -> void:
+	var background := ColorRect.new()
+	background.color = Color(0.008, 0.006, 0.025, 0.97)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 24)
+	margin.add_theme_constant_override("margin_right", 24)
+	margin.add_theme_constant_override("margin_top", 35)
+	margin.add_theme_constant_override("margin_bottom", 35)
+	background.add_child(margin)
+
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 18)
+	margin.add_child(layout)
+
+	var title := Label.new()
+	title.text = "انتخاب درجه سختی"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 29)
+	layout.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.text = "چالش موردنظر خود را انتخاب کن"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(subtitle)
+
+	status_label = Label.new()
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(status_label)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	layout.add_child(scroll)
+
+	content = VBoxContainer.new()
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_theme_constant_override("separation", 16)
+	scroll.add_child(content)
+
+	var close_button := Button.new()
+	close_button.text = "بازگشت"
+	close_button.custom_minimum_size = Vector2(0, 52)
+	close_button.pressed.connect(queue_free)
+	layout.add_child(close_button)
+
+	_refresh_difficulties()
+
+
+func _refresh_difficulties() -> void:
+	for child in content.get_children():
+		child.queue_free()
+
+	var difficulties := Difficulty.get_all_difficulties()
+
+	for difficulty_id in difficulties.keys():
+		var data: Dictionary = difficulties[difficulty_id]
+
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 165)
+		content.add_child(card)
+
+		var card_layout := VBoxContainer.new()
+		card_layout.add_theme_constant_override("separation", 9)
+		card.add_child(card_layout)
+
+		var difficulty_name := Label.new()
+		difficulty_name.text = str(data.name)
+		difficulty_name.add_theme_font_size_override("font_size", 24)
+		card_layout.add_child(difficulty_name)
+
+		var description := Label.new()
+		description.text = str(data.description)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card_layout.add_child(description)
+
+		var stats := Label.new()
+		stats.text = "سلامتی دشمن: %.0f%% | آسیب دشمن: %.0f%%" % [
+			float(data.enemy_health) * 100.0,
+			float(data.enemy_damage) * 100.0
+		]
+		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		card_layout.add_child(stats)
+
+		var reward := Label.new()
+		reward.text = "ضریب پاداش: %.1f برابر" % float(
+			data.reward_multiplier
+		)
+		card_layout.add_child(reward)
+
+		var select_button := Button.new()
+		select_button.custom_minimum_size = Vector2(0, 44)
+
+		if Difficulty.selected_difficulty == difficulty_id:
+			select_button.text = "درجه سختی انتخاب‌شده"
+			select_button.disabled = true
+		else:
+			select_button.text = "انتخاب این درجه"
+			select_button.pressed.connect(
+				_select_difficulty.bind(str(difficulty_id))
+			)
+
+		card_layout.add_child(select_button)
+
+
+func _select_difficulty(difficulty_id: String) -> void:
+	if Difficulty.select_difficulty(difficulty_id):
+		status_label.text = "درجه سختی با موفقیت تغییر کرد"
+		_refresh_difficulties()
