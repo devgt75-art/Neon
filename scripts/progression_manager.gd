@@ -11,6 +11,7 @@ var best_wave: int = 0
 
 var current_run_kills: int = 0
 var run_finished: bool = false
+var last_registered_wave: int = 0
 
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func _ready() -> void:
 	required_experience = _get_experience_requirement(player_level)
 
 	current_run_kills = 0
+	last_registered_wave = 0
 	run_finished = false
 
 	Profile.register_run()
@@ -93,8 +95,16 @@ func add_experience(amount: int) -> void:
 
 
 func register_wave_completed(wave_number: int) -> void:
-	if wave_number <= 0 or run_finished:
+	if run_finished:
 		return
+
+	if wave_number <= last_registered_wave:
+		return
+
+	if wave_number <= 0:
+		return
+
+	last_registered_wave = wave_number
 
 	var multiplier := maxf(
 		0.0,
