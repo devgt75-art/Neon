@@ -41,15 +41,26 @@ func _start_wave() -> void:
 	if wave_active:
 		return
 
+	var players := get_tree().get_nodes_in_group("player")
+
+	if players.is_empty():
+		next_wave_timer.start(1.0)
+		return
+
 	wave_number += 1
 	wave_active = true
 	enemies_pending = 3 + wave_number * 2
+	enemies_alive = 0
 
 	wave_started.emit(wave_number)
 	spawn_timer.start()
 
 
 func _spawn_enemy() -> void:
+	if not wave_active:
+		spawn_timer.stop()
+		return
+
 	if enemies_pending <= 0:
 		spawn_timer.stop()
 		_check_wave_complete()
@@ -58,31 +69,36 @@ func _spawn_enemy() -> void:
 	var players := get_tree().get_nodes_in_group("player")
 
 	if players.is_empty():
+		spawn_timer.stop()
 		return
 
 	var target := players[0] as Node2D
 
 	if not is_instance_valid(target):
+		spawn_timer.stop()
 		return
 
 	var enemy := ENEMY_SCENE.instantiate() as Enemy
 
 	if enemy == null:
+		enemies_pending = 0
+		spawn_timer.stop()
+		_check_wave_complete()
 		return
 
 	var difficulty := Difficulty.get_current_difficulty()
 
 	enemy.speed = (
 		105.0 + wave_number * 5.0
-	) * float(difficulty.enemy_speed)
+	) * float(difficulty.get("enemy_speed", 1.0))
 
 	enemy.max_health = (
 		40.0 + wave_number * 12.0
-	) * float(difficulty.enemy_health)
+	) * float(difficulty.get("enemy_health", 1.0))
 
 	enemy.contact_damage = (
 		10.0 + wave_number * 1.5
-	) * float(difficulty.enemy_damage)
+	) * float(difficulty.get("enemy_damage", 1.0))
 
 	var angle := randf_range(0.0, TAU)
 	var distance := randf_range(550.0, 700.0)
@@ -118,7 +134,6 @@ func _check_wave_complete() -> void:
 
 	if enemies_alive == 0 and enemies_pending == 0:
 		wave_active = false
-
 		wave_completed.emit(wave_number)
 
 		var managers := get_tree().get_nodes_in_group(
