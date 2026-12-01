@@ -50,6 +50,8 @@ func load_upgrades() -> void:
 	var config := ConfigFile.new()
 	var error := config.load(SAVE_PATH)
 
+	levels.clear()
+
 	for upgrade_id in UPGRADES.keys():
 		levels[upgrade_id] = 0
 
@@ -66,7 +68,7 @@ func load_upgrades() -> void:
 		)
 
 
-func save_upgrades() -> void:
+func save_upgrades() -> bool:
 	var config := ConfigFile.new()
 
 	for upgrade_id in UPGRADES.keys():
@@ -79,7 +81,10 @@ func save_upgrades() -> void:
 	var error := config.save(SAVE_PATH)
 
 	if error != OK:
-		push_error("ذخیره ارتقاها ناموفق بود")
+		push_error("ذخیره ارتقاها ناموفق بود: %s" % error)
+		return false
+
+	return true
 
 
 func get_upgrade_price(upgrade_id: String) -> int:
@@ -108,15 +113,25 @@ func purchase_upgrade(upgrade_id: String) -> bool:
 
 	var price := get_upgrade_price(upgrade_id)
 
-	if price < 0:
+	if price <= 0:
+		return false
+
+	var previous_level := get_upgrade_level(upgrade_id)
+
+	levels[upgrade_id] = previous_level + 1
+
+	if not save_upgrades():
+		levels[upgrade_id] = previous_level
 		return false
 
 	if not Profile.spend_coins(price):
+		levels[upgrade_id] = previous_level
+
+		if not save_upgrades():
+			push_error("بازگردانی سطح ارتقا ناموفق بود")
+
 		return false
 
-	levels[upgrade_id] = get_upgrade_level(upgrade_id) + 1
-
-	save_upgrades()
 	return true
 
 
@@ -126,11 +141,23 @@ func get_upgrade_level(upgrade_id: String) -> int:
 
 func get_player_bonuses() -> Dictionary:
 	return {
-		"damage": 1.0 + get_upgrade_level("damage") * 0.12,
-		"fire_rate": 1.0 + get_upgrade_level("fire_rate") * 0.08,
-		"health": 1.0 + get_upgrade_level("health") * 0.10,
-		"speed": 1.0 + get_upgrade_level("speed") * 0.06
+		"damage": _get_bonus("damage"),
+		"fire_rate": _get_bonus("fire_rate"),
+		"health": _get_bonus("health"),
+		"speed": _get_bonus("speed")
 	}
+
+
+func _get_bonus(upgrade_id: String) -> float:
+	if not UPGRADES.has(upgrade_id):
+		return 1.0
+
+	var data: Dictionary = UPGRADES[upgrade_id]
+
+	var bonus := float(data["bonus_per_level"])
+	var level := get_upgrade_level(upgrade_id)
+
+	return 1.0 + level * bonus
 
 
 func get_all_upgrades() -> Dictionary:
