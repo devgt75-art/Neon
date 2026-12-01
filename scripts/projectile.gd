@@ -9,6 +9,8 @@ class_name Projectile
 var direction: Vector2 = Vector2.RIGHT
 var elapsed_time: float = 0.0
 var already_hit: bool = false
+var trail: Line2D
+const IMPACT_SCRIPT = preload("res://scripts/neon_impact.gd")
 
 
 func _ready() -> void:
@@ -22,6 +24,14 @@ func _ready() -> void:
 		direction = Vector2.RIGHT
 
 	body_entered.connect(_on_body_entered)
+	rotation = direction.angle()
+	trail = Line2D.new()
+	trail.points = PackedVector2Array([Vector2(-34, 0), Vector2(-18, 0), Vector2.ZERO])
+	trail.width = 6.0
+	trail.default_color = Color(0.08, 0.78, 1.0, 0.72)
+	trail.antialiased = true
+	add_child(trail)
+	move_child(trail, 0)
 
 
 func _physics_process(delta: float) -> void:
@@ -29,6 +39,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	elapsed_time += delta
+	var visual := get_node_or_null("Visual") as Polygon2D
+	if visual != null:
+		var pulse := 0.88 + 0.12 * sin(elapsed_time * 26.0)
+		visual.scale = Vector2(pulse, 1.0 / pulse)
 
 	if elapsed_time >= lifetime:
 		_destroy_projectile()
@@ -99,7 +113,19 @@ func _hit_enemy(body: Node2D) -> void:
 	if body.has_method("take_damage"):
 		body.take_damage(damage)
 
+	_spawn_impact()
 	_destroy_projectile()
+
+
+func _spawn_impact() -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var burst := Node2D.new()
+	burst.set_script(IMPACT_SCRIPT)
+	burst.set("tint", Color(0.12, 0.88, 1.0, 1.0))
+	scene.add_child(burst)
+	burst.global_position = global_position
 
 
 func _destroy_projectile() -> void:
