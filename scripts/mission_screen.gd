@@ -5,6 +5,7 @@ class_name MissionScreen
 var mission_container: VBoxContainer
 var coin_label: Label
 var status_label: Label
+var is_processing: bool = false
 
 
 func _ready() -> void:
@@ -74,16 +75,17 @@ func _refresh_missions() -> void:
 	coin_label.text = "سکه‌های شما: %d" % Profile.coins
 
 	for child in mission_container.get_children():
+		mission_container.remove_child(child)
 		child.queue_free()
 
-	var all_missions := Missions.get_all_missions()
+	var all_missions: Dictionary = Missions.get_all_missions()
 
 	for mission_id in all_missions.keys():
 		var data: Dictionary = all_missions[mission_id]
-		var progress := Missions.get_progress(mission_id)
-		var target := int(data["target"])
-		var completed := Missions.is_completed(mission_id)
-		var is_claimed := Missions.is_claimed(mission_id)
+		var progress: int = Missions.get_progress(mission_id)
+		var target: int = int(data["target"])
+		var completed: bool = Missions.is_completed(mission_id)
+		var claimed: bool = Missions.is_claimed(mission_id)
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size.y = 145
@@ -112,7 +114,7 @@ func _refresh_missions() -> void:
 
 		var progress_bar := ProgressBar.new()
 		progress_bar.max_value = maxf(float(target), 1.0)
-		progress_bar.value = progress
+		progress_bar.value = clampf(float(progress), 0.0, float(target))
 		progress_bar.show_percentage = false
 		progress_bar.custom_minimum_size.y = 13
 		content.add_child(progress_bar)
@@ -120,11 +122,12 @@ func _refresh_missions() -> void:
 		var reward_button := Button.new()
 		reward_button.custom_minimum_size.y = 42
 
-		if is_claimed:
+		if claimed:
 			reward_button.text = "جایزه دریافت شده"
 			reward_button.disabled = true
 		elif completed:
 			reward_button.text = "دریافت %d سکه" % int(data["reward"])
+			reward_button.disabled = is_processing
 			reward_button.pressed.connect(
 				_claim_reward.bind(str(mission_id))
 			)
@@ -136,13 +139,25 @@ func _refresh_missions() -> void:
 
 
 func _claim_reward(mission_id: String) -> void:
-	if Missions.claim_reward(mission_id):
+	if is_processing:
+		return
+
+	is_processing = true
+	_refresh_missions()
+
+	var success: bool = Missions.claim_reward(mission_id)
+
+	if success:
 		status_label.text = "جایزه با موفقیت دریافت شد!"
 	else:
-		status_label.text = "امکان دریافت جایزه وجود ندارد."
+		status_label.text = "دریافت جایزه ناموفق بود؛ ذخیره‌سازی را بررسی کن."
 
+	is_processing = false
 	_refresh_missions()
 
 
 func _close_screen() -> void:
+	if is_processing:
+		return
+
 	queue_free()
