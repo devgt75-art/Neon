@@ -1,5 +1,6 @@
 
 extends Node
+class_name SettingsManager
 
 const SETTINGS_PATH := "user://settings.cfg"
 
@@ -14,6 +15,7 @@ var language: String = "fa"
 
 func _ready() -> void:
 	load_settings()
+	apply_audio_settings()
 
 
 func load_settings() -> void:
@@ -51,6 +53,9 @@ func load_settings() -> void:
 		config.get_value("general", "language", "fa")
 	)
 
+	if language not in ["fa", "en"]:
+		language = "fa"
+
 
 func save_settings() -> void:
 	var config := ConfigFile.new()
@@ -69,18 +74,43 @@ func save_settings() -> void:
 		push_error("ذخیره تنظیمات ناموفق بود")
 
 
+func apply_audio_settings() -> void:
+	_apply_audio("Master", master_volume)
+	_apply_audio("Music", music_volume)
+	_apply_audio("SFX", sfx_volume)
+
+
+func _apply_audio(bus_name: String, value: float) -> void:
+	var bus_index := AudioServer.get_bus_index(bus_name)
+
+	if bus_index < 0:
+		push_warning("کانال صوتی پیدا نشد: " + bus_name)
+		return
+
+	AudioServer.set_bus_mute(bus_index, value <= 0.001)
+
+	if value > 0.001:
+		AudioServer.set_bus_volume_db(
+			bus_index,
+			linear_to_db(value)
+		)
+
+
 func set_master_volume(value: float) -> void:
 	master_volume = clampf(value, 0.0, 1.0)
+	_apply_audio("Master", master_volume)
 	save_settings()
 
 
 func set_music_volume(value: float) -> void:
 	music_volume = clampf(value, 0.0, 1.0)
+	_apply_audio("Music", music_volume)
 	save_settings()
 
 
 func set_sfx_volume(value: float) -> void:
 	sfx_volume = clampf(value, 0.0, 1.0)
+	_apply_audio("SFX", sfx_volume)
 	save_settings()
 
 
@@ -110,4 +140,5 @@ func reset_settings() -> void:
 	quality_level = 2
 	language = "fa"
 
+	apply_audio_settings()
 	save_settings()
