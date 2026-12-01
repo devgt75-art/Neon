@@ -15,6 +15,7 @@ var attack_cooldown: float = 0.0
 
 var target: Node2D
 var is_dead: bool = false
+@onready var visual: NeonCharacterVisual = get_node_or_null("Visual") as NeonCharacterVisual
 
 
 func _ready() -> void:
@@ -134,6 +135,8 @@ func take_damage(amount: float) -> void:
 		0.0,
 		current_health - amount
 	)
+	if is_instance_valid(visual):
+		visual.play_hit()
 
 	if current_health <= 0.0:
 		die()
@@ -146,6 +149,8 @@ func die() -> void:
 	is_dead = true
 	velocity = Vector2.ZERO
 	target = null
+	if is_instance_valid(visual):
+		visual.play_death()
 
 	set_physics_process(false)
 	set_collision_layer(0)
@@ -163,4 +168,5 @@ func die() -> void:
 				manager.register_enemy_kill()
 
 	enemy_died.emit()
+	await get_tree().create_timer(0.42).timeout
 	queue_free()
