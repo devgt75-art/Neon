@@ -68,17 +68,8 @@ func save_missions() -> void:
 	var config := ConfigFile.new()
 
 	for mission_id in MISSIONS.keys():
-		config.set_value(
-			"progress",
-			mission_id,
-			int(progress.get(mission_id, 0))
-		)
-
-		config.set_value(
-			"claimed",
-			mission_id,
-			bool(claimed.get(mission_id, false))
-		)
+		config.set_value("progress", mission_id, progress[mission_id])
+		config.set_value("claimed", mission_id, claimed[mission_id])
 
 	var error := config.save(SAVE_PATH)
 
@@ -90,10 +81,7 @@ func add_progress(mission_id: String, amount: int = 1) -> void:
 	if not MISSIONS.has(mission_id):
 		return
 
-	if amount <= 0:
-		return
-
-	if bool(claimed.get(mission_id, false)):
+	if amount <= 0 or bool(claimed.get(mission_id, false)):
 		return
 
 	var target := int(MISSIONS[mission_id]["target"])
@@ -147,11 +135,7 @@ func claim_reward(mission_id: String) -> bool:
 
 	var reward := int(MISSIONS[mission_id]["reward"])
 
-	if not Profile.spend_coins(-1):
-		pass
-
 	Profile.add_coins(reward)
-
 	claimed[mission_id] = true
 	save_missions()
 
