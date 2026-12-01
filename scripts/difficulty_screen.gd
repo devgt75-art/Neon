@@ -4,6 +4,7 @@ class_name DifficultyScreen
 
 var content: VBoxContainer
 var status_label: Label
+var close_button: Button
 var is_processing: bool = false
 
 
@@ -16,16 +17,12 @@ func _ready() -> void:
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.006, 0.025, 0.97)
-	background.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 20)
 	margin.add_theme_constant_override("margin_right", 20)
 	margin.add_theme_constant_override("margin_top", 25)
@@ -62,10 +59,10 @@ func _build_screen() -> void:
 	content.add_theme_constant_override("separation", 16)
 	scroll.add_child(content)
 
-	var close_button := Button.new()
+	close_button = Button.new()
 	close_button.text = "بازگشت"
 	close_button.custom_minimum_size = Vector2(0, 52)
-	close_button.pressed.connect(queue_free)
+	close_button.pressed.connect(_close_screen)
 	layout.add_child(close_button)
 
 	_refresh_difficulties()
@@ -76,10 +73,20 @@ func _refresh_difficulties() -> void:
 		content.remove_child(child)
 		child.queue_free()
 
-	var difficulties := Difficulty.get_all_difficulties()
+	var difficulties: Dictionary = Difficulty.get_all_difficulties()
 
 	for difficulty_id in difficulties.keys():
 		var data: Dictionary = difficulties[difficulty_id]
+
+		if not data.has_all([
+			"name",
+			"description",
+			"enemy_health",
+			"enemy_damage",
+			"enemy_speed",
+			"reward_multiplier"
+		]):
+			continue
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 180)
@@ -134,17 +141,29 @@ func _refresh_difficulties() -> void:
 
 		card_layout.add_child(select_button)
 
+	close_button.disabled = is_processing
+
 
 func _select_difficulty(difficulty_id: String) -> void:
 	if is_processing:
 		return
 
 	is_processing = true
+	_refresh_difficulties()
 
-	if Difficulty.select_difficulty(difficulty_id):
+	var success: bool = Difficulty.select_difficulty(difficulty_id)
+
+	if success:
 		status_label.text = "درجه سختی با موفقیت تغییر کرد"
 	else:
-		status_label.text = "تغییر درجه سختی ناموفق بود"
+		status_label.text = "تغییر درجه سختی ناموفق بود؛ ذخیره‌سازی را بررسی کن"
 
 	is_processing = false
 	_refresh_difficulties()
+
+
+func _close_screen() -> void:
+	if is_processing:
+		return
+
+	queue_free()
