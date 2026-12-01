@@ -9,25 +9,30 @@ var status_label: Label
 
 func _ready() -> void:
 	layer = 50
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build_screen()
 
 
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.006, 0.025, 0.97)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 24)
-	margin.add_theme_constant_override("margin_right", 24)
-	margin.add_theme_constant_override("margin_top", 30)
-	margin.add_theme_constant_override("margin_bottom", 30)
+	margin.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 25)
+	margin.add_theme_constant_override("margin_bottom", 25)
 	background.add_child(margin)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 14)
+	layout.add_theme_constant_override("separation", 12)
 	margin.add_child(layout)
 
 	var title := Label.new()
@@ -38,14 +43,17 @@ func _build_screen() -> void:
 
 	coins_label = Label.new()
 	coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	coins_label.add_theme_font_size_override("font_size", 20)
 	layout.add_child(coins_label)
 
 	status_label = Label.new()
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	layout.add_child(status_label)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
 
 	content = VBoxContainer.new()
@@ -82,20 +90,20 @@ func _refresh_heroes() -> void:
 		card.add_child(card_layout)
 
 		var hero_name := Label.new()
-		hero_name.text = str(data.name)
+		hero_name.text = str(data["name"])
 		hero_name.add_theme_font_size_override("font_size", 23)
 		card_layout.add_child(hero_name)
 
 		var description := Label.new()
-		description.text = str(data.description)
+		description.text = str(data["description"])
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card_layout.add_child(description)
 
 		var stats := Label.new()
 		stats.text = "سلامتی: %d  |  آسیب: %.2f  |  سرعت: %.2f" % [
-			int(data.health),
-			float(data.damage),
-			float(data.speed)
+			int(data["health"]),
+			float(data["damage"]),
+			float(data["speed"])
 		]
 		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card_layout.add_child(stats)
@@ -113,7 +121,7 @@ func _refresh_heroes() -> void:
 					_select_hero.bind(str(hero_id))
 				)
 		else:
-			action_button.text = "خرید با %d سکه" % int(data.price)
+			action_button.text = "خرید با %d سکه" % int(data["price"])
 			action_button.pressed.connect(
 				_unlock_hero.bind(str(hero_id))
 			)
@@ -124,13 +132,16 @@ func _refresh_heroes() -> void:
 func _select_hero(hero_id: String) -> void:
 	if Heroes.select_hero(hero_id):
 		status_label.text = "قهرمان با موفقیت انتخاب شد"
-		_refresh_heroes()
+	else:
+		status_label.text = "انتخاب قهرمان ناموفق بود"
+
+	_refresh_heroes()
 
 
 func _unlock_hero(hero_id: String) -> void:
 	if Heroes.unlock_hero(hero_id):
 		status_label.text = "قهرمان جدید آزاد شد"
 	else:
-		status_label.text = "سکه کافی نیست یا قهرمان آزاد شده است"
+		status_label.text = "خرید ناموفق بود؛ موجودی سکه یا وضعیت ذخیره را بررسی کن"
 
 	_refresh_heroes()
