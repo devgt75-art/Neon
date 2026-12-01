@@ -13,7 +13,9 @@ var result_panel: PanelContainer
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 20
+	visible = false
 	_build_screen()
 
 
@@ -42,21 +44,22 @@ func show_results(
 	best_run_kills = Profile.best_run_kills
 
 	_update_results()
+	visible = true
 
 
 func _build_screen() -> void:
 	var background := ColorRect.new()
-	background.color = Color(0.015, 0.01, 0.04, 0.92)
+	background.color = Color(0.015, 0.01, 0.04, 0.96)
 	background.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
 	)
 	add_child(background)
 
 	result_panel = PanelContainer.new()
-	result_panel.anchor_left = 0.08
-	result_panel.anchor_right = 0.92
-	result_panel.anchor_top = 0.20
-	result_panel.anchor_bottom = 0.80
+	result_panel.anchor_left = 0.06
+	result_panel.anchor_right = 0.94
+	result_panel.anchor_top = 0.15
+	result_panel.anchor_bottom = 0.85
 	add_child(result_panel)
 
 	var style := StyleBoxFlat.new()
@@ -71,7 +74,8 @@ func _build_screen() -> void:
 	)
 
 	var content := VBoxContainer.new()
-	content.add_theme_constant_override("separation", 18)
+	content.name = "Content"
+	content.add_theme_constant_override("separation", 16)
 	result_panel.add_child(content)
 
 	var title := Label.new()
@@ -112,7 +116,7 @@ func _build_screen() -> void:
 
 func _update_results() -> void:
 	var results := result_panel.get_node_or_null(
-		"VBoxContainer/Results"
+		"Content/Results"
 	)
 
 	if results == null:
@@ -126,7 +130,11 @@ func _update_results() -> void:
 	_add_result(results, "سطح بازیکن", str(final_level))
 	_add_result(results, "سکه‌های فعلی", str(final_coins))
 	_add_result(results, "بهترین رکورد موج", str(best_wave))
-	_add_result(results, "بیشترین کشتار در یک مسابقه", str(best_run_kills))
+	_add_result(
+		results,
+		"بیشترین کشتار در یک مسابقه",
+		str(best_run_kills)
+	)
 
 
 func _add_result(
@@ -137,7 +145,7 @@ func _add_result(
 	var label := Label.new()
 	label.text = title_text + " : " + value_text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 19)
+	label.add_theme_font_size_override("font_size", 18)
 	container.add_child(label)
 
 
