@@ -6,6 +6,7 @@ var shop_instance: UpgradeShop
 var settings_instance: SettingsMenu
 var mission_instance: MissionScreen
 var achievement_instance: AchievementScreen
+var hero_instance: HeroScreen
 
 
 func _ready() -> void:
@@ -130,7 +131,16 @@ func _on_missions_closed() -> void:
 
 
 func _open_heroes() -> void:
-	status_label.text = "بخش قهرمان‌ها در حال توسعه است"
+	if is_instance_valid(hero_instance):
+		return
+
+	hero_instance = HeroScreen.new()
+	get_tree().root.add_child(hero_instance)
+	hero_instance.tree_exited.connect(_on_heroes_closed)
+
+
+func _on_heroes_closed() -> void:
+	hero_instance = null
 
 
 func _open_achievements() -> void:
