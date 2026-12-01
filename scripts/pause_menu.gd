@@ -4,6 +4,7 @@ class_name PauseMenu
 
 var pause_panel: PanelContainer
 var pause_button: Button
+var background: ColorRect
 var settings_menu: SettingsMenu
 
 
@@ -27,10 +28,12 @@ func _build_interface() -> void:
 	pause_button.pressed.connect(_open_pause)
 	root.add_child(pause_button)
 
-	var background := ColorRect.new()
+	background = ColorRect.new()
+	background.name = "PauseBackground"
 	background.color = Color(0.01, 0.005, 0.03, 0.92)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	background.visible = false
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(background)
 
 	pause_panel = PanelContainer.new()
@@ -55,9 +58,6 @@ func _build_interface() -> void:
 	_add_button(layout, "شروع مجدد", _restart_game)
 	_add_button(layout, "بازگشت به منو", _main_menu)
 
-	background.name = "PauseBackground"
-	pause_panel.set_meta("background", background)
-
 
 func _add_button(
 	container: VBoxContainer,
@@ -75,15 +75,19 @@ func _open_pause() -> void:
 	if pause_panel.visible:
 		return
 
+	if get_tree().paused:
+		return
+
 	pause_panel.visible = true
-	var background = pause_panel.get_meta("background")
 	background.visible = true
 	get_tree().paused = true
 
 
 func _resume_game() -> void:
+	if is_instance_valid(settings_menu):
+		return
+
 	pause_panel.visible = false
-	var background = pause_panel.get_meta("background")
 	background.visible = false
 	get_tree().paused = false
 
@@ -93,6 +97,7 @@ func _open_settings() -> void:
 		return
 
 	settings_menu = SettingsMenu.new()
+	settings_menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.add_child(settings_menu)
 	settings_menu.tree_exited.connect(_on_settings_closed)
 
