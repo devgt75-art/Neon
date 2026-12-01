@@ -25,7 +25,12 @@ func _build_interface() -> void:
 
 	pause_button = Button.new()
 	pause_button.text = "Ⅱ"
-	pause_button.position = Vector2(18, 18)
+	pause_button.anchor_left = 1.0
+	pause_button.anchor_right = 1.0
+	pause_button.offset_left = -76.0
+	pause_button.offset_top = 18.0
+	pause_button.offset_right = -18.0
+	pause_button.offset_bottom = 76.0
 	pause_button.custom_minimum_size = Vector2(58, 58)
 	pause_button.add_theme_font_size_override("font_size", 25)
 	pause_button.pressed.connect(_open_pause)
