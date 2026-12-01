@@ -27,10 +27,10 @@ func _ready() -> void:
 	_create_camera()
 	_create_joystick()
 	_create_progression()
+	_connect_wave_manager()
 	_create_hud()
 	_create_pause_menu()
 	_create_game_over()
-	_connect_wave_manager()
 
 
 func _draw() -> void:
@@ -138,7 +138,7 @@ func _create_progression() -> void:
 func _create_hud() -> void:
 	hud = GameHUD.new()
 	add_child(hud)
-	hud.setup(player, progression)
+	hud.setup(player, progression, wave_manager)
 
 
 func _create_pause_menu() -> void:
