@@ -3,7 +3,7 @@ extends Control
 
 var status_label: Label
 var shop_instance: UpgradeShop
-var settings_instance: SettingsMenu
+var settings_instance: SettingsScreen
 var mission_instance: MissionScreen
 var achievement_instance: AchievementScreen
 var hero_instance: HeroScreen
@@ -135,8 +135,9 @@ func _open_settings() -> void:
 	if is_instance_valid(settings_instance):
 		return
 
-	settings_instance = SettingsMenu.new()
+	settings_instance = SettingsScreen.new()
 	get_tree().root.add_child(settings_instance)
+	settings_instance.open()
 	settings_instance.tree_exited.connect(_on_settings_closed)
 
 
