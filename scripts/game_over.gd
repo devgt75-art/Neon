@@ -7,6 +7,7 @@ var final_kills: int = 0
 var final_level: int = 1
 var final_coins: int = 0
 var best_wave: int = 0
+var best_run_kills: int = 0
 
 var result_panel: PanelContainer
 
@@ -27,7 +28,18 @@ func show_results(
 	final_level = level
 	final_coins = coins
 
+	var managers := get_tree().get_nodes_in_group(
+		"progression_manager"
+	)
+
+	if not managers.is_empty():
+		var progression = managers[0]
+
+		if progression.has_method("register_run_finished"):
+			progression.register_run_finished()
+
 	best_wave = Profile.best_wave
+	best_run_kills = Profile.best_run_kills
 
 	_update_results()
 
@@ -52,6 +64,7 @@ func _build_screen() -> void:
 	style.border_color = Color(0.0, 0.85, 1.0, 1)
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(20)
+
 	result_panel.add_theme_stylebox_override(
 		"panel",
 		style
@@ -77,8 +90,7 @@ func _build_screen() -> void:
 	subtitle.add_theme_font_size_override("font_size", 16)
 	content.add_child(subtitle)
 
-	var separator := HSeparator.new()
-	content.add_child(separator)
+	content.add_child(HSeparator.new())
 
 	var results := VBoxContainer.new()
 	results.name = "Results"
@@ -110,10 +122,11 @@ func _update_results() -> void:
 		child.queue_free()
 
 	_add_result(results, "موج نهایی", str(final_wave))
-	_add_result(results, "تعداد دشمنان شکست‌خورده", str(final_kills))
+	_add_result(results, "کشتار این مسابقه", str(final_kills))
 	_add_result(results, "سطح بازیکن", str(final_level))
 	_add_result(results, "سکه‌های فعلی", str(final_coins))
 	_add_result(results, "بهترین رکورد موج", str(best_wave))
+	_add_result(results, "بیشترین کشتار در یک مسابقه", str(best_run_kills))
 
 
 func _add_result(
