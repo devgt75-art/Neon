@@ -70,9 +70,19 @@ func _spawn_enemy() -> void:
 	if enemy == null:
 		return
 
-	enemy.speed = 105.0 + wave_number * 5.0
-	enemy.max_health = 40.0 + wave_number * 12.0
-	enemy.contact_damage = 10.0 + wave_number * 1.5
+	var difficulty := Difficulty.get_current_difficulty()
+
+	enemy.speed = (
+		105.0 + wave_number * 5.0
+	) * float(difficulty.enemy_speed)
+
+	enemy.max_health = (
+		40.0 + wave_number * 12.0
+	) * float(difficulty.enemy_health)
+
+	enemy.contact_damage = (
+		10.0 + wave_number * 1.5
+	) * float(difficulty.enemy_damage)
 
 	var angle := randf_range(0.0, TAU)
 	var distance := randf_range(550.0, 700.0)
