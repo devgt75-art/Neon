@@ -11,11 +11,16 @@ const ARENA_SIZE := Vector2(1800, 1800)
 const SPAWN_MARGIN := 100.0
 const SPAWN_INTERVAL := 0.65
 const RETRY_INTERVAL := 1.0
+const MAX_WAVE_ENEMIES := 100
+const MAX_ENEMY_SPEED := 350.0
+const MAX_ENEMY_HEALTH := 2500.0
+const MAX_ENEMY_DAMAGE := 150.0
 
 var wave_number: int = 0
 var enemies_alive: int = 0
 var enemies_pending: int = 0
 var wave_active: bool = false
+var run_ended: bool = false
 
 var spawn_timer: Timer
 var next_wave_timer: Timer
@@ -41,39 +46,30 @@ func _create_timers() -> void:
 
 
 func _start_wave() -> void:
-	if wave_active:
+	if wave_active or run_ended:
 		return
 
-	var players := get_tree().get_nodes_in_group("player")
+	var target := _get_valid_player()
 
-	if players.is_empty():
+	if target == null:
 		next_wave_timer.start(RETRY_INTERVAL)
 		return
-
-	var target := players[0] as Node2D
-
-	if not is_instance_valid(target):
-		next_wave_timer.start(RETRY_INTERVAL)
-		return
-
-	if target.has_method("get_health_ratio"):
-		if float(target.get_health_ratio()) <= 0.0:
-			next_wave_timer.start(RETRY_INTERVAL)
-			return
 
 	wave_number += 1
 	wave_active = true
 
-	enemies_pending = 3 + wave_number * 2
+	enemies_pending = mini(
+		3 + wave_number * 2,
+		MAX_WAVE_ENEMIES
+	)
 	enemies_alive = 0
 
 	wave_started.emit(wave_number)
-
 	spawn_timer.start()
 
 
 func _spawn_enemy() -> void:
-	if not wave_active:
+	if not wave_active or run_ended:
 		spawn_timer.stop()
 		return
 
@@ -82,22 +78,11 @@ func _spawn_enemy() -> void:
 		_check_wave_complete()
 		return
 
-	var players := get_tree().get_nodes_in_group("player")
+	var target := _get_valid_player()
 
-	if players.is_empty():
-		spawn_timer.start(RETRY_INTERVAL)
+	if target == null:
+		spawn_timer.stop()
 		return
-
-	var target := players[0] as Node2D
-
-	if not is_instance_valid(target):
-		spawn_timer.start(RETRY_INTERVAL)
-		return
-
-	if target.has_method("get_health_ratio"):
-		if float(target.get_health_ratio()) <= 0.0:
-			spawn_timer.stop()
-			return
 
 	var enemy := ENEMY_SCENE.instantiate() as Enemy
 
@@ -106,24 +91,36 @@ func _spawn_enemy() -> void:
 		spawn_timer.start(RETRY_INTERVAL)
 		return
 
-	var difficulty := Difficulty.get_current_difficulty()
+	var difficulty: Dictionary = Difficulty.get_current_difficulty()
 
-	enemy.speed = maxf(
-		0.0,
-		(105.0 + wave_number * 5.0) *
+	var speed_multiplier := maxf(
+		0.1,
 		float(difficulty.get("enemy_speed", 1.0))
 	)
 
-	enemy.max_health = maxf(
-		1.0,
-		(40.0 + wave_number * 12.0) *
+	var health_multiplier := maxf(
+		0.1,
 		float(difficulty.get("enemy_health", 1.0))
 	)
 
-	enemy.contact_damage = maxf(
+	var damage_multiplier := maxf(
 		0.0,
-		(10.0 + wave_number * 1.5) *
 		float(difficulty.get("enemy_damage", 1.0))
+	)
+
+	enemy.speed = minf(
+		MAX_ENEMY_SPEED,
+		(105.0 + wave_number * 5.0) * speed_multiplier
+	)
+
+	enemy.max_health = minf(
+		MAX_ENEMY_HEALTH,
+		(40.0 + wave_number * 12.0) * health_multiplier
+	)
+
+	enemy.contact_damage = minf(
+		MAX_ENEMY_DAMAGE,
+		(10.0 + wave_number * 1.5) * damage_multiplier
 	)
 
 	var angle := randf_range(0.0, TAU)
@@ -135,10 +132,7 @@ func _spawn_enemy() -> void:
 	var minimum := Vector2(SPAWN_MARGIN, SPAWN_MARGIN)
 	var maximum := ARENA_SIZE - minimum
 
-	spawn_position = spawn_position.clamp(
-		minimum,
-		maximum
-	)
+	spawn_position = spawn_position.clamp(minimum, maximum)
 
 	add_child(enemy)
 	enemy.global_position = spawn_position
@@ -152,8 +146,27 @@ func _spawn_enemy() -> void:
 		spawn_timer.stop()
 
 
+func _get_valid_player() -> Node2D:
+	var players := get_tree().get_nodes_in_group("player")
+
+	for candidate in players:
+		if not is_instance_valid(candidate):
+			continue
+
+		if not candidate is Node2D:
+			continue
+
+		if candidate.has_method("get_health_ratio"):
+			if float(candidate.get_health_ratio()) <= 0.0:
+				continue
+
+		return candidate as Node2D
+
+	return null
+
+
 func _on_enemy_died() -> void:
-	if not wave_active:
+	if not wave_active or run_ended:
 		return
 
 	enemies_alive = maxi(0, enemies_alive - 1)
@@ -161,10 +174,10 @@ func _on_enemy_died() -> void:
 
 
 func _check_wave_complete() -> void:
-	if not wave_active:
+	if not wave_active or run_ended:
 		return
 
-	if enemies_alive != 0 or enemies_pending != 0:
+	if enemies_alive > 0 or enemies_pending > 0:
 		return
 
 	wave_active = false
@@ -179,10 +192,23 @@ func _check_wave_complete() -> void:
 	if not managers.is_empty():
 		var progression = managers[0]
 
-		if progression.has_method("register_wave_completed"):
-			progression.register_wave_completed(wave_number)
+		if is_instance_valid(progression):
+			if progression.has_method("register_wave_completed"):
+				progression.register_wave_completed(wave_number)
 
 	next_wave_timer.start(4.0)
+
+
+func stop_run() -> void:
+	if run_ended:
+		return
+
+	run_ended = true
+	wave_active = false
+	enemies_pending = 0
+
+	spawn_timer.stop()
+	next_wave_timer.stop()
 
 
 func get_remaining_enemies() -> int:
