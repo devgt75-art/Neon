@@ -17,6 +17,7 @@ func _ready() -> void:
 	total_kills = Profile.total_kills
 	best_wave = Profile.best_wave
 
+	Profile.register_run()
 	Missions.register_run()
 
 	Achievements.register_level(player_level)
@@ -75,6 +76,8 @@ func register_wave_completed(wave_number: int) -> void:
 
 	Profile.add_coins(coin_reward)
 	add_experience(experience_reward)
+
+	Profile.register_wave_completed()
 
 	if wave_number > best_wave:
 		best_wave = wave_number
