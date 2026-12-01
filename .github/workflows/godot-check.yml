@@ -1,4 +1,3 @@
-
 name: NeonSurvivor Validation
 
 on:
@@ -27,6 +26,8 @@ jobs:
           test -f scripts/main_menu.gd
           test -f scripts/player.gd
           test -f scripts/progression_manager.gd
+          test -f icon.svg
+          test -f tests/project_config_test.gd
 
       - name: Import and parse project
         run: |
@@ -35,6 +36,14 @@ jobs:
             -w /project \
             barichello/godot-ci:4.3 \
             godot --headless --editor --path . --quit
+
+      - name: Test project configuration
+        run: |
+          docker run --rm \
+            -v "$PWD:/project" \
+            -w /project \
+            barichello/godot-ci:4.3 \
+            godot --headless --path . --script res://tests/project_config_test.gd
 
       - name: Test main scene startup
         run: |
