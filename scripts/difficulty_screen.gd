@@ -4,6 +4,7 @@ class_name DifficultyScreen
 
 var content: VBoxContainer
 var status_label: Label
+var is_processing: bool = false
 
 
 func _ready() -> void:
@@ -18,6 +19,7 @@ func _build_screen() -> void:
 	background.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
 	)
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	var margin := MarginContainer.new()
@@ -71,6 +73,7 @@ func _build_screen() -> void:
 
 func _refresh_difficulties() -> void:
 	for child in content.get_children():
+		content.remove_child(child)
 		child.queue_free()
 
 	var difficulties := Difficulty.get_all_difficulties()
@@ -79,7 +82,7 @@ func _refresh_difficulties() -> void:
 		var data: Dictionary = difficulties[difficulty_id]
 
 		var card := PanelContainer.new()
-		card.custom_minimum_size = Vector2(0, 165)
+		card.custom_minimum_size = Vector2(0, 180)
 		content.add_child(card)
 
 		var card_layout := VBoxContainer.new()
@@ -104,6 +107,12 @@ func _refresh_difficulties() -> void:
 		stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		card_layout.add_child(stats)
 
+		var speed := Label.new()
+		speed.text = "سرعت دشمن: %.0f%%" % (
+			float(data["enemy_speed"]) * 100.0
+		)
+		card_layout.add_child(speed)
+
 		var reward := Label.new()
 		reward.text = "ضریب پاداش: %.1f برابر" % float(
 			data["reward_multiplier"]
@@ -118,6 +127,7 @@ func _refresh_difficulties() -> void:
 			select_button.disabled = true
 		else:
 			select_button.text = "انتخاب این درجه"
+			select_button.disabled = is_processing
 			select_button.pressed.connect(
 				_select_difficulty.bind(str(difficulty_id))
 			)
@@ -126,9 +136,15 @@ func _refresh_difficulties() -> void:
 
 
 func _select_difficulty(difficulty_id: String) -> void:
+	if is_processing:
+		return
+
+	is_processing = true
+
 	if Difficulty.select_difficulty(difficulty_id):
 		status_label.text = "درجه سختی با موفقیت تغییر کرد"
 	else:
 		status_label.text = "تغییر درجه سختی ناموفق بود"
 
+	is_processing = false
 	_refresh_difficulties()
