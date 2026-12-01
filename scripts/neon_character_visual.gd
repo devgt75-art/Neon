@@ -132,6 +132,8 @@ func _draw_enemy() -> void:
 	var bob := sin(_clock * 5.0) * 2.2
 	var pulse := 0.72 + 0.28 * sin(_clock * 7.0)
 	var hit := _hit_time > 0.0
+	var attack := 1.0 - clampf(_attack_time / 0.19, 0.0, 1.0)
+	var lunge := _aim_direction * attack * 9.0
 	var red := Color(1.0, 0.08, 0.22)
 	var dark := Color(0.12, 0.015, 0.055) if not hit else Color(1.0, 0.75, 0.8)
 	var points := PackedVector2Array([
@@ -153,6 +155,11 @@ func _draw_enemy() -> void:
 		Vector2(-19, -12 + bob), Vector2(-8, -15 + bob),
 		Vector2(0, -25 + bob)
 	]), red, 2.0, true)
+	draw_line(Vector2(-6, 14 + bob), Vector2(-9 - sin(_clock * 8.0) * 4.0, 25 + bob), red, 5.0, true)
+	draw_line(Vector2(6, 14 + bob), Vector2(9 + sin(_clock * 8.0) * 4.0, 25 + bob), red, 5.0, true)
+	draw_line(Vector2(-13, -2 + bob), Vector2(-22, 8 + bob), red, 5.0, true)
+	draw_line(Vector2(13, -2 + bob), Vector2(22, 8 + bob), red, 5.0, true)
+	draw_line(Vector2(13, -2 + bob), Vector2(22, 8 + bob) + lunge, Color(1.0, 0.28, 0.36), 4.0 + attack * 2.0, true)
 	draw_circle(Vector2(0, bob), 8.0, Color(1.0, 0.0, 0.18, 0.18 + pulse * 0.2))
 	draw_line(Vector2(-7, -7 + bob), Vector2(-2, -5 + bob), Color(1.0, 0.72, 0.78), 3.0, true)
 	draw_line(Vector2(2, -5 + bob), Vector2(7, -7 + bob), Color(1.0, 0.72, 0.78), 3.0, true)
