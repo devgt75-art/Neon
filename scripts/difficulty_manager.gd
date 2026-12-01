@@ -48,19 +48,26 @@ func load_difficulty() -> void:
 	if error != OK:
 		return
 
-	var saved := str(
-		config.get_value(
-			"difficulty",
-			"selected",
-			DEFAULT_DIFFICULTY
-		)
+	var saved_value = config.get_value(
+		"difficulty",
+		"selected",
+		DEFAULT_DIFFICULTY
 	)
+
+	if not saved_value is String:
+		return
+
+	var saved := saved_value as String
 
 	if DIFFICULTIES.has(saved):
 		selected_difficulty = saved
 
 
 func save_difficulty() -> bool:
+	if not DIFFICULTIES.has(selected_difficulty):
+		push_error("درجه سختی انتخاب‌شده معتبر نیست")
+		return false
+
 	var config := ConfigFile.new()
 
 	config.set_value(
@@ -82,6 +89,9 @@ func select_difficulty(difficulty_id: String) -> bool:
 	if not DIFFICULTIES.has(difficulty_id):
 		return false
 
+	if selected_difficulty == difficulty_id:
+		return true
+
 	var previous_difficulty := selected_difficulty
 	selected_difficulty = difficulty_id
 
@@ -93,31 +103,28 @@ func select_difficulty(difficulty_id: String) -> bool:
 
 
 func get_current_difficulty() -> Dictionary:
-	return DIFFICULTIES[selected_difficulty].duplicate(true)
+	var difficulty_id := DEFAULT_DIFFICULTY
+
+	if DIFFICULTIES.has(selected_difficulty):
+		difficulty_id = selected_difficulty
+
+	return DIFFICULTIES[difficulty_id].duplicate(true)
 
 
 func get_enemy_health_multiplier() -> float:
-	return float(
-		DIFFICULTIES[selected_difficulty]["enemy_health"]
-	)
+	return float(get_current_difficulty()["enemy_health"])
 
 
 func get_enemy_damage_multiplier() -> float:
-	return float(
-		DIFFICULTIES[selected_difficulty]["enemy_damage"]
-	)
+	return float(get_current_difficulty()["enemy_damage"])
 
 
 func get_enemy_speed_multiplier() -> float:
-	return float(
-		DIFFICULTIES[selected_difficulty]["enemy_speed"]
-	)
+	return float(get_current_difficulty()["enemy_speed"])
 
 
 func get_reward_multiplier() -> float:
-	return float(
-		DIFFICULTIES[selected_difficulty]["reward_multiplier"]
-	)
+	return float(get_current_difficulty()["reward_multiplier"])
 
 
 func get_all_difficulties() -> Dictionary:
