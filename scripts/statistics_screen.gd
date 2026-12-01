@@ -91,7 +91,7 @@ func _refresh_statistics() -> void:
 
 	var data := Profile.get_player_statistics()
 
-	_add_stat("نام بازیکن", Profile.player_name)
+	_add_stat("نام بازیکن", str(data.get("name", "بازمانده")))
 	_add_stat("سطح بازیکن", str(data.get("level", 1)))
 	_add_stat("تجربه فعلی", str(data.get("experience", 0)))
 	_add_stat("موجودی سکه", str(data.get("coins", 0)))
@@ -118,6 +118,14 @@ func _refresh_statistics() -> void:
 		str(data.get("best_run_kills", 0))
 	)
 
+	var save_time := str(data.get("last_save_time", ""))
+
+	if save_time.is_empty():
+		save_time = "هنوز ذخیره‌ای ثبت نشده است"
+
+	_add_separator()
+	_add_stat("آخرین ذخیره اطلاعات", save_time)
+
 
 func _add_stat(title_text: String, value_text: String) -> void:
 	var row := HBoxContainer.new()
@@ -127,13 +135,15 @@ func _add_stat(title_text: String, value_text: String) -> void:
 	var title_label := Label.new()
 	title_label.text = title_text
 	title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_label.add_theme_font_size_override("font_size", 16)
+	title_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_label.add_theme_font_size_override("font_size", 15)
 	row.add_child(title_label)
 
 	var value_label := Label.new()
 	value_label.text = value_text
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value_label.add_theme_font_size_override("font_size", 17)
+	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value_label.add_theme_font_size_override("font_size", 15)
 	value_label.add_theme_color_override(
 		"font_color",
 		NEON_COLOR
