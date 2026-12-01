@@ -17,19 +17,23 @@ func _ready() -> void:
 func _build_interface() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.008, 0.005, 0.025, 0.96)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
 	add_child(background)
 
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 22)
-	margin.add_theme_constant_override("margin_right", 22)
-	margin.add_theme_constant_override("margin_top", 35)
+	margin.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 25)
 	margin.add_theme_constant_override("margin_bottom", 25)
 	background.add_child(margin)
 
 	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 14)
+	layout.add_theme_constant_override("separation", 12)
 	margin.add_child(layout)
 
 	var title := Label.new()
@@ -50,6 +54,7 @@ func _build_interface() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	layout.add_child(scroll)
 
 	upgrade_container = VBoxContainer.new()
@@ -81,7 +86,7 @@ func _refresh_shop() -> void:
 		var data: Dictionary = upgrades[upgrade_id]
 		var level := Upgrades.get_upgrade_level(upgrade_id)
 		var cost := Upgrades.get_upgrade_cost(upgrade_id)
-		var max_level := int(data.max_level)
+		var max_level := int(data["max_level"])
 
 		var card := PanelContainer.new()
 		card.custom_minimum_size.y = 125
@@ -93,7 +98,7 @@ func _refresh_shop() -> void:
 
 		var name_label := Label.new()
 		name_label.text = "%s  |  سطح %d از %d" % [
-			str(data.name),
+			str(data["name"]),
 			level,
 			max_level
 		]
@@ -101,7 +106,8 @@ func _refresh_shop() -> void:
 		content.add_child(name_label)
 
 		var description := Label.new()
-		description.text = str(data.description)
+		description.text = str(data["description"])
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		content.add_child(description)
 
 		var buy_button := Button.new()
@@ -109,6 +115,9 @@ func _refresh_shop() -> void:
 
 		if level >= max_level:
 			buy_button.text = "حداکثر سطح"
+			buy_button.disabled = true
+		elif cost < 0:
+			buy_button.text = "غیرقابل خرید"
 			buy_button.disabled = true
 		else:
 			buy_button.text = "ارتقا - %d سکه" % cost
