@@ -2,27 +2,33 @@
 extends CharacterBody2D
 class_name Player
 
-signal health_changed(current: float, maximum: float)
-signal player_died
+const PROJECTILE_SCENE = preload("res://scenes/Projectile.tscn")
 
-@export var move_speed: float = 260.0
+@export var move_speed: float = 300.0
 @export var max_health: float = 100.0
+@export var attack_range: float = 650.0
+@export var fire_rate: float = 0.55
+@export var projectile_damage: float = 25.0
 
 var current_health: float
-var is_alive := true
-var can_take_damage := true
+var shoot_timer: float = 0.0
+var is_alive: bool = true
+
 
 func _ready() -> void:
     current_health = max_health
     add_to_group("player")
-    health_changed.emit(current_health, max_health)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
     if not is_alive:
-        velocity = Vector2.ZERO
         return
 
+    _handle_movement()
+    _handle_shooting(delta)
+
+
+func _handle_movement() -> void:
     var direction := Input.get_vector(
         "ui_left",
         "ui_right",
@@ -34,15 +40,81 @@ func _physics_process(_delta: float) -> void:
     move_and_slide()
 
 
-func take_damage(amount: float) -> void:
-    if not is_alive or not can_take_damage:
+func _handle_shooting(delta: float) -> void:
+    shoot_timer -= delta
+
+    if shoot_timer > 0.0:
         return
 
-    if amount <= 0.0:
+    var target := _find_nearest_enemy()
+
+    if target == null:
+        return
+
+    var distance := global_position.distance_to(
+        target.global_position
+    )
+
+    if distance > attack_range:
+        return
+
+    _fire_projectile(target)
+    shoot_timer = fire_rate
+
+
+func _find_nearest_enemy() -> Node2D:
+    var enemies := get_tree().get_nodes_in_group("enemies")
+
+    var nearest: Node2D = null
+    var nearest_distance := attack_range
+
+    for enemy in enemies:
+        if not is_instance_valid(enemy):
+            continue
+
+        if not enemy is Node2D:
+            continue
+
+        var enemy_node := enemy as Node2D
+        var distance := global_position.distance_to(
+            enemy_node.global_position
+        )
+
+        if distance < nearest_distance:
+            nearest_distance = distance
+            nearest = enemy_node
+
+    return nearest
+
+
+func _fire_projectile(target: Node2D) -> void:
+    var projectile := PROJECTILE_SCENE.instantiate() as Projectile
+
+    if projectile == null:
+        return
+
+    var scene := get_tree().current_scene
+
+    if scene == null:
+        return
+
+    scene.add_child(projectile)
+
+    projectile.global_position = global_position
+    projectile.damage = projectile_damage
+
+    var direction := global_position.direction_to(
+        target.global_position
+    )
+
+    projectile.set_direction(direction)
+
+
+func take_damage(amount: float) -> void:
+    if not is_alive or amount <= 0.0:
         return
 
     current_health = maxf(0.0, current_health - amount)
-    health_changed.emit(current_health, max_health)
 
     if current_health <= 0.0:
         die()
@@ -57,8 +129,6 @@ func heal(amount: float) -> void:
         current_health + amount
     )
 
-    health_changed.emit(current_health, max_health)
-
 
 func die() -> void:
     if not is_alive:
@@ -66,4 +136,5 @@ func die() -> void:
 
     is_alive = false
     velocity = Vector2.ZERO
-    player_died.emit()
+
+    queue_free()
