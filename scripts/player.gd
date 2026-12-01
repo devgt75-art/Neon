@@ -2,132 +2,168 @@
 extends CharacterBody2D
 class_name Player
 
+signal health_changed(current_health: float, maximum_health: float)
 signal player_died
 
-const PROJECTILE_SCENE = preload("res://scenes/Projectile.tscn")
+@export var base_speed: float = 260.0
+@export var base_max_health: float = 100.0
+@export var base_damage: float = 20.0
+@export var fire_rate: float = 0.45
 
-@export var move_speed: float = 300.0
-@export var max_health: float = 100.0
-@export var attack_range: float = 650.0
-@export var fire_rate: float = 0.55
-@export var projectile_damage: float = 25.0
-
-var current_health: float
-var joystick: MobileJoystick
+var speed: float = 260.0
+var max_health: float = 100.0
+var current_health: float = 100.0
+var damage: float = 20.0
 var fire_timer: float = 0.0
 var is_dead: bool = false
 
+var joystick: MobileJoystick
+var projectile_scene = preload("res://scenes/Projectile.tscn")
+
 
 func _ready() -> void:
-	var bonuses: Dictionary = Upgrades.get_player_bonuses()
+	add_to_group("player")
 
-	projectile_damage *= float(bonuses.damage_multiplier)
-	fire_rate /= float(bonuses.fire_rate_multiplier)
-	max_health += float(bonuses.health_bonus)
-	attack_range += float(bonuses.range_bonus)
+	_apply_hero_bonuses()
+	_apply_upgrade_bonuses()
 
 	current_health = max_health
-	add_to_group("player")
+	health_changed.emit(current_health, max_health)
 
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
 
-	_handle_movement()
-	_handle_automatic_attack(delta)
+	fire_timer = maxf(0.0, fire_timer - delta)
+
+	var input_direction := _get_movement_input()
+
+	velocity = input_direction * speed
+	move_and_slide()
+
+	_update_auto_attack()
+
+
+func _apply_hero_bonuses() -> void:
+	var hero := Heroes.get_selected_hero()
+
+	if hero.is_empty():
+		return
+
+	speed = base_speed * float(hero.get("speed", 1.0))
+	max_health = base_max_health * float(hero.get("health", 100.0)) / 100.0
+	damage = base_damage * float(hero.get("damage", 1.0))
+
+
+func _apply_upgrade_bonuses() -> void:
+	var bonuses: Dictionary = Upgrades.get_player_bonuses()
+
+	damage *= float(bonuses.get("damage", 1.0))
+	speed *= float(bonuses.get("speed", 1.0))
+	max_health *= float(bonuses.get("health", 1.0))
+
+
+func _get_movement_input() -> Vector2:
+	var direction := Vector2.ZERO
+
+	if joystick != null and is_instance_valid(joystick):
+		direction = joystick.get_direction()
+
+	if direction.length() < 0.1:
+		direction = Input.get_vector(
+			"move_left",
+			"move_right",
+			"move_up",
+			"move_down"
+		)
+
+	return direction.normalized()
 
 
 func set_joystick(value: MobileJoystick) -> void:
 	joystick = value
 
 
-func _handle_movement() -> void:
-	var direction := Input.get_vector(
-		"ui_left",
-		"ui_right",
-		"ui_up",
-		"ui_down"
-	)
-
-	if is_instance_valid(joystick):
-		var touch_direction := joystick.get_direction()
-		if touch_direction.length() > 0.1:
-			direction = touch_direction
-
-	velocity = direction.normalized() * move_speed
-	move_and_slide()
-
-
-func _handle_automatic_attack(delta: float) -> void:
-	fire_timer += delta
-
-	if fire_timer < fire_rate:
+func _update_auto_attack() -> void:
+	if fire_timer > 0.0:
 		return
 
-	var target := _find_nearest_enemy()
+	var enemies := get_tree().get_nodes_in_group("enemies")
 
-	if target == null:
+	if enemies.is_empty():
 		return
 
-	if global_position.distance_to(target.global_position) > attack_range:
-		return
-
-	_shoot_at(target.global_position)
-	fire_timer = 0.0
-
-
-func _find_nearest_enemy() -> Node2D:
-	var nearest: Node2D = null
+	var nearest_enemy: Node2D
 	var nearest_distance := INF
 
-	for enemy in get_tree().get_nodes_in_group("enemies"):
+	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
 
-		var distance := global_position.distance_to(enemy.global_position)
+		var distance := global_position.distance_squared_to(
+			enemy.global_position
+		)
 
 		if distance < nearest_distance:
 			nearest_distance = distance
-			nearest = enemy
+			nearest_enemy = enemy
 
-	return nearest
+	if nearest_enemy == null:
+		return
+
+	var direction := (
+		nearest_enemy.global_position - global_position
+	).normalized()
+
+	_fire_projectile(direction)
 
 
-func _shoot_at(target_position: Vector2) -> void:
-	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
+func _fire_projectile(direction: Vector2) -> void:
+	var projectile := projectile_scene.instantiate() as Projectile
 
 	if projectile == null:
 		return
 
+	projectile.damage = damage
+	projectile.direction = direction
 	projectile.global_position = global_position
-	projectile.direction = (target_position - global_position).normalized()
-	projectile.damage = projectile_damage
 
 	get_tree().current_scene.add_child(projectile)
 
+	fire_timer = maxf(0.08, fire_rate)
+
 
 func take_damage(amount: float) -> void:
-	if is_dead:
+	if is_dead or amount <= 0.0:
 		return
 
 	current_health = maxf(0.0, current_health - amount)
+	health_changed.emit(current_health, max_health)
 
 	if current_health <= 0.0:
-		die()
+		_die()
 
 
 func heal(amount: float) -> void:
-	if is_dead:
+	if is_dead or amount <= 0.0:
 		return
 
 	current_health = minf(max_health, current_health + amount)
+	health_changed.emit(current_health, max_health)
 
 
-func die() -> void:
+func _die() -> void:
 	if is_dead:
 		return
 
 	is_dead = true
+	velocity = Vector2.ZERO
 	player_died.emit()
-	queue_free()
+
+
+func get_health_ratio() -> float:
+	if max_health <= 0.0:
+		return 0.0
+
+	return current_health / max_health
