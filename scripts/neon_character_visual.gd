@@ -1,6 +1,8 @@
 extends Node2D
 class_name NeonCharacterVisual
 
+const IMPACT_SCRIPT = preload("res://scripts/neon_impact.gd")
+
 @export var enemy_style: bool = false
 
 var _clock: float = 0.0
@@ -37,6 +39,7 @@ func _process(delta: float) -> void:
 
 func play_hit() -> void:
 	_hit_time = 0.16
+	_spawn_burst(Color(0.15, 0.82, 1.0, 1.0) if not enemy_style else Color(1.0, 0.08, 0.2, 1.0))
 
 
 func play_attack(direction: Vector2 = Vector2.RIGHT) -> void:
@@ -49,6 +52,18 @@ func play_attack(direction: Vector2 = Vector2.RIGHT) -> void:
 func play_death() -> void:
 	if _death_time < 0.0:
 		_death_time = 0.0
+		_spawn_burst(Color(0.12, 0.8, 1.0, 1.0) if not enemy_style else Color(1.0, 0.05, 0.25, 1.0))
+
+
+func _spawn_burst(tint: Color) -> void:
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var burst := Node2D.new()
+	burst.set_script(IMPACT_SCRIPT)
+	burst.set("tint", tint)
+	scene.add_child(burst)
+	burst.global_position = global_position
 
 
 func _draw() -> void:
