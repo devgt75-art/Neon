@@ -66,11 +66,7 @@ func _apply_hero_bonuses() -> void:
 		return
 
 	speed *= float(hero.get("speed", 1.0))
-
-	max_health *= (
-		float(hero.get("health", 100.0)) / 100.0
-	)
-
+	max_health *= float(hero.get("health", 100.0)) / 100.0
 	damage *= float(hero.get("damage", 1.0))
 
 
@@ -81,14 +77,9 @@ func _apply_upgrade_bonuses() -> void:
 	speed *= float(bonuses.get("speed", 1.0))
 	max_health *= float(bonuses.get("health", 1.0))
 
-	var fire_rate_bonus := float(
-		bonuses.get("fire_rate", 1.0)
-	)
+	var fire_rate_bonus := float(bonuses.get("fire_rate", 1.0))
 
-	fire_rate = base_fire_rate / maxf(
-		0.1,
-		fire_rate_bonus
-	)
+	fire_rate = base_fire_rate / maxf(0.1, fire_rate_bonus)
 
 
 func _get_movement_input() -> Vector2:
@@ -176,7 +167,6 @@ func _fire_projectile(direction: Vector2) -> void:
 	projectile.direction = direction
 
 	current_scene.add_child(projectile)
-
 	projectile.global_position = global_position
 
 	fire_timer = maxf(0.08, fire_rate)
@@ -186,10 +176,10 @@ func take_damage(amount: float) -> void:
 	if is_dead or amount <= 0.0:
 		return
 
-	current_health = maxf(
-		0.0,
-		current_health - amount
-	)
+	current_health = maxf(0.0, current_health - amount)
+
+	if is_instance_valid(Settings):
+		Settings.vibrate(100)
 
 	health_changed.emit(current_health, max_health)
 
@@ -201,11 +191,7 @@ func heal(amount: float) -> void:
 	if is_dead or amount <= 0.0:
 		return
 
-	current_health = minf(
-		max_health,
-		current_health + amount
-	)
-
+	current_health = minf(max_health, current_health + amount)
 	health_changed.emit(current_health, max_health)
 
 
@@ -228,8 +214,4 @@ func get_health_ratio() -> float:
 	if max_health <= 0.0:
 		return 0.0
 
-	return clampf(
-		current_health / max_health,
-		0.0,
-		1.0
-	)
+	return clampf(current_health / max_health, 0.0, 1.0)
