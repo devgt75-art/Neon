@@ -12,7 +12,7 @@ signal enemy_died(enemy: Enemy)
 var current_health: float
 var target: Node2D
 var attack_timer: float = 0.0
-var is_alive := true
+var is_alive: bool = true
 
 
 func _ready() -> void:
@@ -26,8 +26,9 @@ func _physics_process(delta: float) -> void:
 
     if not is_instance_valid(target):
         var players := get_tree().get_nodes_in_group("player")
+
         if players.size() > 0:
-            target = players[0]
+            target = players[0] as Node2D
 
     if not is_instance_valid(target):
         velocity = Vector2.ZERO
@@ -60,7 +61,10 @@ func take_damage(amount: float) -> void:
     if not is_alive or amount <= 0.0:
         return
 
-    current_health = maxf(0.0, current_health - amount)
+    current_health = maxf(
+        0.0,
+        current_health - amount
+    )
 
     if current_health <= 0.0:
         die()
@@ -72,4 +76,12 @@ func die() -> void:
 
     is_alive = false
     enemy_died.emit(self)
+
+    var managers := get_tree().get_nodes_in_group(
+        "progression_manager"
+    )
+
+    if not managers.is_empty():
+        managers[0].register_enemy_kill()
+
     queue_free()
