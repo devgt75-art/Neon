@@ -1,7 +1,7 @@
-
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/enemy.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/neon_character_visual.gd" id="2"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule"]
 radius = 18.0
@@ -16,12 +16,18 @@ collision_mask = 1
 script = ExtResource("1")
 
 [node name="Body" type="Polygon2D" parent="."]
+visible = false
 polygon = PackedVector2Array(0, -23, 19, -7, 15, 17, 0, 24, -15, 17, -19, -7)
 color = Color(1, 0.22, 0.35, 1)
 
 [node name="Core" type="Polygon2D" parent="."]
+visible = false
 polygon = PackedVector2Array(0, -10, 8, 0, 0, 10, -8, 0)
 color = Color(1, 0.75, 0.8, 1)
+
+[node name="Visual" type="Node2D" parent="."]
+script = ExtResource("2")
+enemy_style = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("Capsule")
