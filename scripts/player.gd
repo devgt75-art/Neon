@@ -8,12 +8,13 @@ signal player_died
 @export var base_speed: float = 260.0
 @export var base_max_health: float = 100.0
 @export var base_damage: float = 20.0
-@export var fire_rate: float = 0.45
+@export var base_fire_rate: float = 0.45
 
 var speed: float = 260.0
 var max_health: float = 100.0
 var current_health: float = 100.0
 var damage: float = 20.0
+var fire_rate: float = 0.45
 var fire_timer: float = 0.0
 var is_dead: bool = false
 
@@ -54,6 +55,7 @@ func _apply_hero_bonuses() -> void:
 	speed = base_speed * float(hero.get("speed", 1.0))
 	max_health = base_max_health * float(hero.get("health", 100.0)) / 100.0
 	damage = base_damage * float(hero.get("damage", 1.0))
+	fire_rate = base_fire_rate
 
 
 func _apply_upgrade_bonuses() -> void:
@@ -62,6 +64,12 @@ func _apply_upgrade_bonuses() -> void:
 	damage *= float(bonuses.get("damage", 1.0))
 	speed *= float(bonuses.get("speed", 1.0))
 	max_health *= float(bonuses.get("health", 1.0))
+
+	var fire_rate_bonus := float(
+		bonuses.get("fire_rate", 1.0)
+	)
+
+	fire_rate = base_fire_rate / maxf(0.1, fire_rate_bonus)
 
 
 func _get_movement_input() -> Vector2:
