@@ -6,15 +6,21 @@ var final_wave: int = 0
 var final_kills: int = 0
 var final_level: int = 1
 var final_coins: int = 0
+
 var best_wave: int = 0
 var best_run_kills: int = 0
 
 var result_panel: PanelContainer
+var retry_button: Button
+var menu_button: Button
+
+var results_visible: bool = false
+var changing_scene: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	layer = 20
+	layer = 30
 	visible = false
 	_build_screen()
 
@@ -25,41 +31,40 @@ func show_results(
 	level: int,
 	coins: int
 ) -> void:
-	final_wave = wave
-	final_kills = kills
-	final_level = level
-	final_coins = coins
+	if results_visible:
+		return
 
-	var managers := get_tree().get_nodes_in_group(
-		"progression_manager"
-	)
+	results_visible = true
 
-	if not managers.is_empty():
-		var progression = managers[0]
-
-		if progression.has_method("register_run_finished"):
-			progression.register_run_finished()
+	final_wave = maxi(0, wave)
+	final_kills = maxi(0, kills)
+	final_level = maxi(1, level)
+	final_coins = maxi(0, coins)
 
 	best_wave = Profile.best_wave
 	best_run_kills = Profile.best_run_kills
 
 	_update_results()
+
 	visible = true
+	retry_button.disabled = false
+	menu_button.disabled = false
 
 
 func _build_screen() -> void:
 	var background := ColorRect.new()
-	background.color = Color(0.015, 0.01, 0.04, 0.96)
+	background.color = Color(0.015, 0.01, 0.04, 0.97)
 	background.set_anchors_and_offsets_preset(
 		Control.PRESET_FULL_RECT
 	)
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	result_panel = PanelContainer.new()
 	result_panel.anchor_left = 0.06
 	result_panel.anchor_right = 0.94
-	result_panel.anchor_top = 0.15
-	result_panel.anchor_bottom = 0.85
+	result_panel.anchor_top = 0.12
+	result_panel.anchor_bottom = 0.88
 	add_child(result_panel)
 
 	var style := StyleBoxFlat.new()
@@ -73,15 +78,22 @@ func _build_screen() -> void:
 		style
 	)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 14)
+	margin.add_theme_constant_override("margin_bottom", 14)
+	result_panel.add_child(margin)
+
 	var content := VBoxContainer.new()
 	content.name = "Content"
-	content.add_theme_constant_override("separation", 16)
-	result_panel.add_child(content)
+	content.add_theme_constant_override("separation", 13)
+	margin.add_child(content)
 
 	var title := Label.new()
 	title.text = "پایان بازی"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_font_size_override("font_size", 32)
 	title.add_theme_color_override(
 		"font_color",
 		Color(1.0, 0.25, 0.4)
@@ -91,25 +103,32 @@ func _build_screen() -> void:
 	var subtitle := Label.new()
 	subtitle.text = "هر شکست، تجربه‌ای برای پیروزی بعدی است"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 16)
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.add_theme_font_size_override("font_size", 15)
 	content.add_child(subtitle)
 
 	content.add_child(HSeparator.new())
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	content.add_child(scroll)
+
 	var results := VBoxContainer.new()
 	results.name = "Results"
+	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	results.add_theme_constant_override("separation", 12)
-	content.add_child(results)
+	scroll.add_child(results)
 
-	var retry_button := Button.new()
+	retry_button = Button.new()
 	retry_button.text = "شروع دوباره"
-	retry_button.custom_minimum_size = Vector2(0, 54)
+	retry_button.custom_minimum_size = Vector2(0, 52)
 	retry_button.pressed.connect(_restart_game)
 	content.add_child(retry_button)
 
-	var menu_button := Button.new()
+	menu_button = Button.new()
 	menu_button.text = "بازگشت به منوی اصلی"
-	menu_button.custom_minimum_size = Vector2(0, 54)
+	menu_button.custom_minimum_size = Vector2(0, 52)
 	menu_button.pressed.connect(_return_to_menu)
 	content.add_child(menu_button)
 
@@ -130,6 +149,7 @@ func _update_results() -> void:
 	_add_result(results, "سطح بازیکن", str(final_level))
 	_add_result(results, "سکه‌های فعلی", str(final_coins))
 	_add_result(results, "بهترین رکورد موج", str(best_wave))
+
 	_add_result(
 		results,
 		"بیشترین کشتار در یک مسابقه",
@@ -145,15 +165,48 @@ func _add_result(
 	var label := Label.new()
 	label.text = title_text + " : " + value_text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 18)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.add_theme_font_size_override("font_size", 17)
 	container.add_child(label)
 
 
 func _restart_game() -> void:
+	if changing_scene:
+		return
+
+	changing_scene = true
+	retry_button.disabled = true
+	menu_button.disabled = true
+
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/Arena.tscn")
+
+	var error := get_tree().change_scene_to_file(
+		"res://scenes/Arena.tscn"
+	)
+
+	if error != OK:
+		changing_scene = false
+		retry_button.disabled = false
+		menu_button.disabled = false
+		push_error("شروع دوباره بازی ناموفق بود")
 
 
 func _return_to_menu() -> void:
+	if changing_scene:
+		return
+
+	changing_scene = true
+	retry_button.disabled = true
+	menu_button.disabled = true
+
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/Main.tscn")
+
+	var error := get_tree().change_scene_to_file(
+		"res://scenes/Main.tscn"
+	)
+
+	if error != OK:
+		changing_scene = false
+		retry_button.disabled = false
+		menu_button.disabled = false
+		push_error("بازگشت به منوی اصلی ناموفق بود")
