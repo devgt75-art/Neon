@@ -1,10 +1,9 @@
 
 extends Control
 
-const ARENA_SCENE := "res://scenes/Arena.tscn"
-
-var main_layout: VBoxContainer
 var status_label: Label
+var shop_instance: UpgradeShop
+var settings_instance: SettingsMenu
 
 
 func _ready() -> void:
@@ -13,153 +12,115 @@ func _ready() -> void:
 
 func _build_menu() -> void:
 	var background := ColorRect.new()
-	background.color = Color(0.025, 0.018, 0.065, 1.0)
+	background.color = Color(0.012, 0.008, 0.035, 1.0)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)
 
 	var decoration := ColorRect.new()
-	decoration.color = Color(0.08, 0.025, 0.16, 1.0)
-	decoration.position = Vector2(0, 0)
-	decoration.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	decoration.color = Color(0.04, 0.015, 0.12, 1.0)
+	decoration.anchor_right = 1.0
 	decoration.offset_bottom = 300
 	background.add_child(decoration)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(center)
+	background.add_child(center)
 
-	main_layout = VBoxContainer.new()
-	main_layout.custom_minimum_size = Vector2(330, 0)
-	main_layout.add_theme_constant_override("separation", 14)
-	center.add_child(main_layout)
+	var layout := VBoxContainer.new()
+	layout.custom_minimum_size = Vector2(330, 0)
+	layout.add_theme_constant_override("separation", 13)
+	center.add_child(layout)
 
-	_add_title()
-	_add_subtitle()
-	_add_separator()
-
-	_add_button("شروع بازی", _start_game, true)
-	_add_button("قهرمان‌ها", _heroes)
-	_add_button("ارتقای قدرت", _upgrades)
-	_add_button("مأموریت‌ها", _missions)
-	_add_button("دستاوردها", _achievements)
-	_add_button("تنظیمات", _settings)
-
-	status_label = Label.new()
-	status_label.text = "برای بقا آماده شو..."
-	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	status_label.add_theme_font_size_override("font_size", 15)
-	status_label.add_theme_color_override(
-		"font_color",
-		Color(0.55, 0.75, 0.95)
-	)
-	main_layout.add_child(status_label)
-
-	var footer := Label.new()
-	footer.text = "NEON SURVIVOR  |  آخرین بازمانده"
-	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	footer.add_theme_font_size_override("font_size", 11)
-	footer.add_theme_color_override(
-		"font_color",
-		Color(0.4, 0.4, 0.55)
-	)
-	main_layout.add_child(footer)
-
-
-func _add_title() -> void:
 	var title := Label.new()
 	title.text = "NEON SURVIVOR"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 34)
-	title.add_theme_color_override(
-		"font_color",
-		Color(0.2, 0.9, 1.0)
-	)
-	main_layout.add_child(title)
+	title.add_theme_font_size_override("font_size", 32)
+	layout.add_child(title)
 
-
-func _add_subtitle() -> void:
 	var subtitle := Label.new()
 	subtitle.text = "آخرین بازمانده"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	subtitle.add_theme_font_size_override("font_size", 25)
-	subtitle.add_theme_color_override(
-		"font_color",
-		Color(0.95, 0.85, 1.0)
-	)
-	main_layout.add_child(subtitle)
+	subtitle.add_theme_font_size_override("font_size", 23)
+	layout.add_child(subtitle)
+
+	var profile_label := Label.new()
+	profile_label.text = "سطح %d     |     سکه %d" % [
+		Profile.level,
+		Profile.coins
+	]
+	profile_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	layout.add_child(profile_label)
+
+	_add_menu_button(layout, "شروع بازی", _start_game)
+	_add_menu_button(layout, "فروشگاه ارتقا", _open_shop)
+	_add_menu_button(layout, "قهرمان‌ها", _open_heroes)
+	_add_menu_button(layout, "مأموریت‌ها", _open_missions)
+	_add_menu_button(layout, "دستاوردها", _open_achievements)
+	_add_menu_button(layout, "تنظیمات", _open_settings)
+
+	status_label = Label.new()
+	status_label.text = "برای بقا آماده شو"
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(status_label)
+
+	var footer := Label.new()
+	footer.text = "نسخه توسعه NeonSurvivor"
+	footer.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	footer.add_theme_font_size_override("font_size", 12)
+	layout.add_child(footer)
 
 
-func _add_separator() -> void:
-	var line := HSeparator.new()
-	main_layout.add_child(line)
-
-
-func _add_button(
+func _add_menu_button(
+	container: VBoxContainer,
 	button_text: String,
-	callback: Callable,
-	primary: bool = false
+	callback: Callable
 ) -> void:
 	var button := Button.new()
 	button.text = button_text
-	button.custom_minimum_size = Vector2(300, 58)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 20)
-
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.08, 0.07, 0.16, 1.0)
-	normal.border_width_left = 2
-	normal.border_width_right = 2
-	normal.border_width_top = 2
-	normal.border_width_bottom = 2
-	normal.border_color = Color(0.1, 0.65, 0.85, 1.0)
-	normal.corner_radius_top_left = 10
-	normal.corner_radius_top_right = 10
-	normal.corner_radius_bottom_left = 10
-	normal.corner_radius_bottom_right = 10
-
-	if primary:
-		normal.bg_color = Color(0.02, 0.28, 0.4, 1.0)
-		normal.border_color = Color(0.15, 0.95, 1.0, 1.0)
-
-	button.add_theme_stylebox_override("normal", normal)
-
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.12, 0.18, 0.3, 1.0)
-	button.add_theme_stylebox_override("hover", hover)
-
-	button.add_theme_color_override(
-		"font_color",
-		Color(0.9, 0.97, 1.0)
-	)
-
+	button.custom_minimum_size = Vector2(0, 52)
+	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(callback)
-	main_layout.add_child(button)
+	container.add_child(button)
 
 
 func _start_game() -> void:
-	status_label.text = "در حال ورود به میدان نبرد..."
-
-	var error := get_tree().change_scene_to_file(ARENA_SCENE)
-
-	if error != OK:
-		status_label.text = "خطا در باز کردن میدان نبرد"
+	get_tree().change_scene_to_file("res://scenes/Arena.tscn")
 
 
-func _heroes() -> void:
-	status_label.text = "بخش قهرمان‌ها به‌زودی فعال می‌شود"
+func _open_shop() -> void:
+	if is_instance_valid(shop_instance):
+		return
+
+	shop_instance = UpgradeShop.new()
+	get_tree().root.add_child(shop_instance)
+	shop_instance.tree_exited.connect(_on_shop_closed)
 
 
-func _upgrades() -> void:
-	status_label.text = "بخش ارتقا در حال توسعه است"
+func _on_shop_closed() -> void:
+	shop_instance = null
 
 
-func _missions() -> void:
-	status_label.text = "مأموریت‌ها به‌زودی فعال می‌شوند"
+func _open_settings() -> void:
+	if is_instance_valid(settings_instance):
+		return
+
+	settings_instance = SettingsMenu.new()
+	get_tree().root.add_child(settings_instance)
+	settings_instance.tree_exited.connect(_on_settings_closed)
 
 
-func _achievements() -> void:
-	status_label.text = "دستاوردها به‌زودی فعال می‌شوند"
+func _on_settings_closed() -> void:
+	settings_instance = null
 
 
-func _settings() -> void:
-	status_label.text = "تنظیمات در مرحله تکمیل قرار دارد"
+func _open_heroes() -> void:
+	status_label.text = "بخش قهرمان‌ها در حال توسعه است"
+
+
+func _open_missions() -> void:
+	status_label.text = "بخش مأموریت‌ها در حال توسعه است"
+
+
+func _open_achievements() -> void:
+	status_label.text = "بخش دستاوردها در حال توسعه است"
