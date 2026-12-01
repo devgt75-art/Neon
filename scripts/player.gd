@@ -19,12 +19,15 @@ var is_dead: bool = false
 
 
 func _ready() -> void:
+	var bonuses: Dictionary = Upgrades.get_player_bonuses()
+
+	projectile_damage *= float(bonuses.damage_multiplier)
+	fire_rate /= float(bonuses.fire_rate_multiplier)
+	max_health += float(bonuses.health_bonus)
+	attack_range += float(bonuses.range_bonus)
+
 	current_health = max_health
 	add_to_group("player")
-
-
-func set_joystick(value: MobileJoystick) -> void:
-	joystick = value
 
 
 func _physics_process(delta: float) -> void:
@@ -33,6 +36,10 @@ func _physics_process(delta: float) -> void:
 
 	_handle_movement()
 	_handle_automatic_attack(delta)
+
+
+func set_joystick(value: MobileJoystick) -> void:
+	joystick = value
 
 
 func _handle_movement() -> void:
@@ -45,7 +52,6 @@ func _handle_movement() -> void:
 
 	if is_instance_valid(joystick):
 		var touch_direction := joystick.get_direction()
-
 		if touch_direction.length() > 0.1:
 			direction = touch_direction
 
@@ -54,60 +60,55 @@ func _handle_movement() -> void:
 
 
 func _handle_automatic_attack(delta: float) -> void:
-	fire_timer -= delta
+	fire_timer += delta
 
-	if fire_timer > 0.0:
+	if fire_timer < fire_rate:
 		return
 
-	var enemy := _find_nearest_enemy()
+	var target := _find_nearest_enemy()
 
-	if not is_instance_valid(enemy):
+	if target == null:
 		return
 
-	var distance := global_position.distance_to(enemy.global_position)
-
-	if distance > attack_range:
+	if global_position.distance_to(target.global_position) > attack_range:
 		return
 
-	_shoot_at(enemy)
-	fire_timer = fire_rate
+	_shoot_at(target.global_position)
+	fire_timer = 0.0
 
 
 func _find_nearest_enemy() -> Node2D:
-	var enemies := get_tree().get_nodes_in_group("enemies")
 	var nearest: Node2D = null
-	var shortest_distance := attack_range
+	var nearest_distance := INF
 
-	for item in enemies:
-		var enemy := item as Node2D
-
+	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if not is_instance_valid(enemy):
 			continue
 
 		var distance := global_position.distance_to(enemy.global_position)
 
-		if distance < shortest_distance:
-			shortest_distance = distance
+		if distance < nearest_distance:
+			nearest_distance = distance
 			nearest = enemy
 
 	return nearest
 
 
-func _shoot_at(enemy: Node2D) -> void:
+func _shoot_at(target_position: Vector2) -> void:
 	var projectile := PROJECTILE_SCENE.instantiate() as Projectile
 
 	if projectile == null:
 		return
 
 	projectile.global_position = global_position
-	projectile.direction = global_position.direction_to(enemy.global_position)
+	projectile.direction = (target_position - global_position).normalized()
 	projectile.damage = projectile_damage
 
 	get_tree().current_scene.add_child(projectile)
 
 
 func take_damage(amount: float) -> void:
-	if is_dead or amount <= 0.0:
+	if is_dead:
 		return
 
 	current_health = maxf(0.0, current_health - amount)
@@ -117,7 +118,7 @@ func take_damage(amount: float) -> void:
 
 
 func heal(amount: float) -> void:
-	if is_dead or amount <= 0.0:
+	if is_dead:
 		return
 
 	current_health = minf(max_health, current_health + amount)
