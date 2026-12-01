@@ -5,7 +5,7 @@ class_name PauseMenu
 var pause_panel: PanelContainer
 var pause_button: Button
 var background: ColorRect
-var settings_menu: SettingsMenu
+var settings_menu: SettingsScreen
 
 var game_over: bool = false
 
@@ -110,9 +110,10 @@ func _open_settings() -> void:
 	if is_instance_valid(settings_menu):
 		return
 
-	settings_menu = SettingsMenu.new()
+	settings_menu = SettingsScreen.new()
 	settings_menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().root.add_child(settings_menu)
+	settings_menu.open()
 	settings_menu.tree_exited.connect(_on_settings_closed)
 
 
