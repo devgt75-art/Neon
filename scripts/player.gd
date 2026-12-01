@@ -14,10 +14,16 @@ var current_health: float
 var shoot_timer: float = 0.0
 var is_alive: bool = true
 
+var joystick: MobileJoystick
+
 
 func _ready() -> void:
     current_health = max_health
     add_to_group("player")
+
+
+func set_joystick(joystick_node: MobileJoystick) -> void:
+    joystick = joystick_node
 
 
 func _physics_process(delta: float) -> void:
@@ -36,6 +42,10 @@ func _handle_movement() -> void:
         "ui_down"
     )
 
+    if is_instance_valid(joystick):
+        if joystick.get_direction().length() > 0.1:
+            direction = joystick.get_direction()
+
     velocity = direction * move_speed
     move_and_slide()
 
@@ -51,11 +61,7 @@ func _handle_shooting(delta: float) -> void:
     if target == null:
         return
 
-    var distance := global_position.distance_to(
-        target.global_position
-    )
-
-    if distance > attack_range:
+    if global_position.distance_to(target.global_position) > attack_range:
         return
 
     _fire_projectile(target)
@@ -64,21 +70,15 @@ func _handle_shooting(delta: float) -> void:
 
 func _find_nearest_enemy() -> Node2D:
     var enemies := get_tree().get_nodes_in_group("enemies")
-
     var nearest: Node2D = null
     var nearest_distance := attack_range
 
     for enemy in enemies:
-        if not is_instance_valid(enemy):
-            continue
-
-        if not enemy is Node2D:
+        if not is_instance_valid(enemy) or not enemy is Node2D:
             continue
 
         var enemy_node := enemy as Node2D
-        var distance := global_position.distance_to(
-            enemy_node.global_position
-        )
+        var distance := global_position.distance_to(enemy_node.global_position)
 
         if distance < nearest_distance:
             nearest_distance = distance
@@ -94,20 +94,16 @@ func _fire_projectile(target: Node2D) -> void:
         return
 
     var scene := get_tree().current_scene
-
     if scene == null:
         return
 
     scene.add_child(projectile)
-
     projectile.global_position = global_position
     projectile.damage = projectile_damage
 
-    var direction := global_position.direction_to(
-        target.global_position
+    projectile.set_direction(
+        global_position.direction_to(target.global_position)
     )
-
-    projectile.set_direction(direction)
 
 
 func take_damage(amount: float) -> void:
@@ -124,10 +120,7 @@ func heal(amount: float) -> void:
     if not is_alive or amount <= 0.0:
         return
 
-    current_health = minf(
-        max_health,
-        current_health + amount
-    )
+    current_health = minf(max_health, current_health + amount)
 
 
 func die() -> void:
@@ -136,5 +129,4 @@ func die() -> void:
 
     is_alive = false
     velocity = Vector2.ZERO
-
     queue_free()
