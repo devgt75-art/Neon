@@ -25,12 +25,17 @@ func register_enemy_kill() -> void:
 	total_kills += 1
 	Profile.total_kills = total_kills
 
-	Profile.add_coins(10)
+	var reward_multiplier := Difficulty.get_reward_multiplier()
+	var coin_reward := roundi(10.0 * reward_multiplier)
+
+	Profile.add_coins(coin_reward)
 
 	Missions.register_kill()
 	Achievements.register_kill(total_kills)
 
-	add_experience(20)
+	var experience_reward := roundi(20.0 * reward_multiplier)
+	add_experience(experience_reward)
+
 	Profile.save_profile()
 
 
