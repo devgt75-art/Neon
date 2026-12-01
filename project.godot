@@ -3,7 +3,9 @@ config_version=5
 
 [application]
 config/name="NeonSurvivor"
+config/icon="res://icon.svg"
 config/description="آخرین بازمانده - بازی اکشن بقا"
+config/version="1.0.0"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/auto_accept_quit=true
