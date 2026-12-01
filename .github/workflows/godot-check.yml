@@ -1,5 +1,5 @@
 
-name: Godot Project Check
+name: NeonSurvivor Validation
 
 on:
   push:
@@ -12,17 +12,34 @@ on:
 
 jobs:
   validate:
-    name: Validate NeonSurvivor
+    name: Godot Validation
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Check project with Godot 4.3
+      - name: Check required project files
+        run: |
+          test -f project.godot
+          test -f scenes/Main.tscn
+          test -f scenes/Arena.tscn
+          test -f scripts/main_menu.gd
+          test -f scripts/player.gd
+          test -f scripts/progression_manager.gd
+
+      - name: Import and parse project
         run: |
           docker run --rm \
             -v "$PWD:/project" \
             -w /project \
             barichello/godot-ci:4.3 \
             godot --headless --editor --path . --quit
+
+      - name: Test main scene startup
+        run: |
+          docker run --rm \
+            -v "$PWD:/project" \
+            -w /project \
+            barichello/godot-ci:4.3 \
+            godot --headless --path . --quit-after 5
