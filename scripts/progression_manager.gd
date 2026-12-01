@@ -9,40 +9,41 @@ var total_kills: int = 0
 
 
 func _ready() -> void:
+	add_to_group("progression_manager")
+
 	player_level = Profile.level
 	current_experience = Profile.experience
 	total_kills = Profile.total_kills
-	required_experience = get_required_experience(player_level)
+
+	Missions.register_run()
 
 
 func register_enemy_kill() -> void:
 	total_kills += 1
 	Profile.total_kills = total_kills
 
-	Profile.coins += 10
-	Profile.save_profile()
+	Profile.add_coins(10)
+	Missions.register_kill()
 
 	add_experience(20)
+	Profile.save_profile()
 
 
 func add_experience(amount: int) -> void:
-	if amount <= 0:
-		return
-
 	current_experience += amount
 
 	while current_experience >= required_experience:
 		current_experience -= required_experience
 		player_level += 1
-		required_experience = get_required_experience(player_level)
+		required_experience = 100 + (player_level - 1) * 50
 
 	Profile.level = player_level
 	Profile.experience = current_experience
 	Profile.save_profile()
 
 
-func get_required_experience(level: int) -> int:
-	return 100 + (level - 1) * 50
+func register_wave_completed(wave_number: int) -> void:
+	Missions.register_wave(wave_number)
 
 
 func get_progress_ratio() -> float:
