@@ -2,6 +2,9 @@
 extends Node
 class_name DifficultyManager
 
+const SAVE_PATH := "user://difficulty.cfg"
+const DEFAULT_DIFFICULTY := "normal"
+
 const DIFFICULTIES := {
 	"easy": {
 		"name": "آسان",
@@ -29,7 +32,7 @@ const DIFFICULTIES := {
 	}
 }
 
-var selected_difficulty: String = "normal"
+var selected_difficulty: String = DEFAULT_DIFFICULTY
 
 
 func _ready() -> void:
@@ -37,36 +40,55 @@ func _ready() -> void:
 
 
 func load_difficulty() -> void:
+	selected_difficulty = DEFAULT_DIFFICULTY
+
 	var config := ConfigFile.new()
-	var error := config.load("user://difficulty.cfg")
+	var error := config.load(SAVE_PATH)
 
 	if error != OK:
 		return
 
 	var saved := str(
-		config.get_value("difficulty", "selected", "normal")
+		config.get_value(
+			"difficulty",
+			"selected",
+			DEFAULT_DIFFICULTY
+		)
 	)
 
 	if DIFFICULTIES.has(saved):
 		selected_difficulty = saved
 
 
-func save_difficulty() -> void:
+func save_difficulty() -> bool:
 	var config := ConfigFile.new()
+
 	config.set_value(
 		"difficulty",
 		"selected",
 		selected_difficulty
 	)
-	config.save("user://difficulty.cfg")
+
+	var error := config.save(SAVE_PATH)
+
+	if error != OK:
+		push_error("ذخیره درجه سختی ناموفق بود")
+		return false
+
+	return true
 
 
 func select_difficulty(difficulty_id: String) -> bool:
 	if not DIFFICULTIES.has(difficulty_id):
 		return false
 
+	var previous_difficulty := selected_difficulty
 	selected_difficulty = difficulty_id
-	save_difficulty()
+
+	if not save_difficulty():
+		selected_difficulty = previous_difficulty
+		return false
+
 	return true
 
 
@@ -76,25 +98,25 @@ func get_current_difficulty() -> Dictionary:
 
 func get_enemy_health_multiplier() -> float:
 	return float(
-		DIFFICULTIES[selected_difficulty].enemy_health
+		DIFFICULTIES[selected_difficulty]["enemy_health"]
 	)
 
 
 func get_enemy_damage_multiplier() -> float:
 	return float(
-		DIFFICULTIES[selected_difficulty].enemy_damage
+		DIFFICULTIES[selected_difficulty]["enemy_damage"]
 	)
 
 
 func get_enemy_speed_multiplier() -> float:
 	return float(
-		DIFFICULTIES[selected_difficulty].enemy_speed
+		DIFFICULTIES[selected_difficulty]["enemy_speed"]
 	)
 
 
 func get_reward_multiplier() -> float:
 	return float(
-		DIFFICULTIES[selected_difficulty].reward_multiplier
+		DIFFICULTIES[selected_difficulty]["reward_multiplier"]
 	)
 
 
