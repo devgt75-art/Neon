@@ -15,6 +15,7 @@ Upgrades="*res://scripts/upgrade_manager.gd"
 Missions="*res://scripts/mission_manager.gd"
 Achievements="*res://scripts/achievement_manager.gd"
 Heroes="*res://scripts/hero_manager.gd"
+Difficulty="*res://scripts/difficulty_manager.gd"
 
 [display]
 window/size/viewport_width=720
