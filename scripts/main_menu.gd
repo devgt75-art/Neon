@@ -7,6 +7,7 @@ var settings_instance: SettingsMenu
 var mission_instance: MissionScreen
 var achievement_instance: AchievementScreen
 var hero_instance: HeroScreen
+var difficulty_instance: DifficultyScreen
 
 
 func _ready() -> void:
@@ -59,6 +60,7 @@ func _build_menu() -> void:
 	_add_menu_button(layout, "قهرمان‌ها", _open_heroes)
 	_add_menu_button(layout, "مأموریت‌ها", _open_missions)
 	_add_menu_button(layout, "دستاوردها", _open_achievements)
+	_add_menu_button(layout, "درجه سختی", _open_difficulty)
 	_add_menu_button(layout, "تنظیمات", _open_settings)
 
 	status_label = Label.new()
@@ -154,3 +156,16 @@ func _open_achievements() -> void:
 
 func _on_achievements_closed() -> void:
 	achievement_instance = null
+
+
+func _open_difficulty() -> void:
+	if is_instance_valid(difficulty_instance):
+		return
+
+	difficulty_instance = DifficultyScreen.new()
+	get_tree().root.add_child(difficulty_instance)
+	difficulty_instance.tree_exited.connect(_on_difficulty_closed)
+
+
+func _on_difficulty_closed() -> void:
+	difficulty_instance = null
