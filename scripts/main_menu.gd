@@ -19,22 +19,31 @@ func _build_menu() -> void:
 	var background := ColorRect.new()
 	background.color = Color(0.012, 0.008, 0.035, 1.0)
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(background)
 
 	var decoration := ColorRect.new()
 	decoration.color = Color(0.04, 0.015, 0.12, 1.0)
 	decoration.anchor_right = 1.0
 	decoration.offset_bottom = 300
+	decoration.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.add_child(decoration)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.add_child(center)
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.offset_left = 20
+	scroll.offset_top = 20
+	scroll.offset_right = -20
+	scroll.offset_bottom = -20
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	add_child(scroll)
 
 	var layout := VBoxContainer.new()
 	layout.custom_minimum_size = Vector2(330, 0)
+	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.add_theme_constant_override("separation", 13)
-	center.add_child(layout)
+	scroll.add_child(layout)
 
 	var title := Label.new()
 	title.text = "NEON SURVIVOR"
@@ -86,6 +95,7 @@ func _add_menu_button(
 	var button := Button.new()
 	button.text = button_text
 	button.custom_minimum_size = Vector2(0, 52)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 18)
 	button.pressed.connect(callback)
 	container.add_child(button)
