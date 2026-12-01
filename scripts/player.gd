@@ -2,6 +2,8 @@
 extends CharacterBody2D
 class_name Player
 
+signal player_died
+
 const PROJECTILE_SCENE = preload("res://scenes/Projectile.tscn")
 
 @export var move_speed: float = 300.0
@@ -36,10 +38,7 @@ func _physics_process(delta: float) -> void:
 
 func _handle_movement() -> void:
     var direction := Input.get_vector(
-        "ui_left",
-        "ui_right",
-        "ui_up",
-        "ui_down"
+        "ui_left", "ui_right", "ui_up", "ui_down"
     )
 
     if is_instance_valid(joystick):
@@ -78,7 +77,9 @@ func _find_nearest_enemy() -> Node2D:
             continue
 
         var enemy_node := enemy as Node2D
-        var distance := global_position.distance_to(enemy_node.global_position)
+        var distance := global_position.distance_to(
+            enemy_node.global_position
+        )
 
         if distance < nearest_distance:
             nearest_distance = distance
@@ -94,6 +95,7 @@ func _fire_projectile(target: Node2D) -> void:
         return
 
     var scene := get_tree().current_scene
+
     if scene == null:
         return
 
@@ -129,4 +131,6 @@ func die() -> void:
 
     is_alive = false
     velocity = Vector2.ZERO
+
+    player_died.emit()
     queue_free()
