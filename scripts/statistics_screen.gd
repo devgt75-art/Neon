@@ -7,6 +7,7 @@ const PANEL_COLOR := Color(0.045, 0.035, 0.09, 1)
 const NEON_COLOR := Color(0.0, 0.85, 1.0)
 
 var statistics_container: VBoxContainer
+var close_button: Button
 
 
 func _ready() -> void:
@@ -18,9 +19,8 @@ func _ready() -> void:
 func _build_screen() -> void:
 	var background := ColorRect.new()
 	background.color = BACKGROUND_COLOR
-	background.set_anchors_and_offsets_preset(
-		Control.PRESET_FULL_RECT
-	)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(background)
 
 	var panel := PanelContainer.new()
@@ -28,6 +28,10 @@ func _build_screen() -> void:
 	panel.anchor_right = 0.94
 	panel.anchor_top = 0.08
 	panel.anchor_bottom = 0.92
+	panel.offset_left = 0
+	panel.offset_right = 0
+	panel.offset_top = 0
+	panel.offset_bottom = 0
 	add_child(panel)
 
 	var panel_style := StyleBoxFlat.new()
@@ -36,10 +40,7 @@ func _build_screen() -> void:
 	panel_style.set_border_width_all(2)
 	panel_style.set_corner_radius_all(20)
 
-	panel.add_theme_stylebox_override(
-		"panel",
-		panel_style
-	)
+	panel.add_theme_stylebox_override("panel", panel_style)
 
 	var main_column := VBoxContainer.new()
 	main_column.add_theme_constant_override("separation", 14)
@@ -49,10 +50,7 @@ func _build_screen() -> void:
 	title.text = "آمار بازمانده"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override(
-		"font_color",
-		NEON_COLOR
-	)
+	title.add_theme_color_override("font_color", NEON_COLOR)
 	main_column.add_child(title)
 
 	var subtitle := Label.new()
@@ -66,19 +64,17 @@ func _build_screen() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	main_column.add_child(scroll)
 
 	statistics_container = VBoxContainer.new()
 	statistics_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	statistics_container.add_theme_constant_override(
-		"separation",
-		12
-	)
+	statistics_container.add_theme_constant_override("separation", 12)
 	scroll.add_child(statistics_container)
 
 	_refresh_statistics()
 
-	var close_button := Button.new()
+	close_button = Button.new()
 	close_button.text = "بازگشت"
 	close_button.custom_minimum_size = Vector2(0, 52)
 	close_button.pressed.connect(_close_screen)
@@ -87,35 +83,45 @@ func _build_screen() -> void:
 
 func _refresh_statistics() -> void:
 	for child in statistics_container.get_children():
+		statistics_container.remove_child(child)
 		child.queue_free()
 
-	var data := Profile.get_player_statistics()
+	var data: Dictionary = Profile.get_player_statistics()
 
 	_add_stat("نام بازیکن", str(data.get("name", "بازمانده")))
-	_add_stat("سطح بازیکن", str(data.get("level", 1)))
-	_add_stat("تجربه فعلی", str(data.get("experience", 0)))
-	_add_stat("موجودی سکه", str(data.get("coins", 0)))
+	_add_stat("سطح بازیکن", str(maxi(1, int(data.get("level", 1)))))
+	_add_stat("تجربه فعلی", str(maxi(0, int(data.get("experience", 0)))))
+	_add_stat("موجودی سکه", str(maxi(0, int(data.get("coins", 0)))))
 
 	_add_separator()
 
-	_add_stat("مجموع دشمنان کشته‌شده", str(data.get("total_kills", 0)))
-	_add_stat("تعداد مسابقات", str(data.get("total_runs", 0)))
-	_add_stat("بهترین موج", str(data.get("best_wave", 0)))
+	_add_stat(
+		"مجموع دشمنان کشته‌شده",
+		str(maxi(0, int(data.get("total_kills", 0))))
+	)
+	_add_stat(
+		"تعداد مسابقات",
+		str(maxi(0, int(data.get("total_runs", 0))))
+	)
+	_add_stat(
+		"بهترین موج",
+		str(maxi(0, int(data.get("best_wave", 0))))
+	)
 	_add_stat(
 		"مجموع موج‌های تکمیل‌شده",
-		str(data.get("total_waves_completed", 0))
+		str(maxi(0, int(data.get("total_waves_completed", 0))))
 	)
 
 	_add_separator()
 
 	_add_stat(
 		"مجموع سکه‌های کسب‌شده",
-		str(data.get("total_coins_earned", 0))
+		str(maxi(0, int(data.get("total_coins_earned", 0))))
 	)
 
 	_add_stat(
 		"رکورد کشتار در یک مسابقه",
-		str(data.get("best_run_kills", 0))
+		str(maxi(0, int(data.get("best_run_kills", 0))))
 	)
 
 	var save_time := str(data.get("last_save_time", ""))
@@ -144,10 +150,7 @@ func _add_stat(title_text: String, value_text: String) -> void:
 	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	value_label.add_theme_font_size_override("font_size", 15)
-	value_label.add_theme_color_override(
-		"font_color",
-		NEON_COLOR
-	)
+	value_label.add_theme_color_override("font_color", NEON_COLOR)
 	row.add_child(value_label)
 
 
@@ -156,4 +159,7 @@ func _add_separator() -> void:
 
 
 func _close_screen() -> void:
+	if is_instance_valid(close_button):
+		close_button.disabled = true
+
 	queue_free()
