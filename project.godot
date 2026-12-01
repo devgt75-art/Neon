@@ -12,6 +12,7 @@ config/auto_accept_quit=true
 Profile="*res://scripts/player_profile.gd"
 Settings="*res://scripts/settings_manager.gd"
 Upgrades="*res://scripts/upgrade_manager.gd"
+Missions="*res://scripts/mission_manager.gd"
 
 [display]
 window/size/viewport_width=720
