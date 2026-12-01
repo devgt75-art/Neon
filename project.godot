@@ -17,6 +17,9 @@ Achievements="*res://scripts/achievement_manager.gd"
 Heroes="*res://scripts/hero_manager.gd"
 Difficulty="*res://scripts/difficulty_manager.gd"
 
+[audio]
+default_bus_layout="res://default_bus_layout.tres"
+
 [display]
 window/size/viewport_width=720
 window/size/viewport_height=1280
