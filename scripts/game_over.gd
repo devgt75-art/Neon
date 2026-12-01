@@ -2,105 +2,137 @@
 extends CanvasLayer
 class_name GameOver
 
-const MAIN_SCENE := "res://scenes/Main.tscn"
-const ARENA_SCENE := "res://scenes/Arena.tscn"
-
-var background: ColorRect
-var result_panel: PanelContainer
-var result_label: Label
-var stats_label: Label
-
 var final_wave: int = 0
+var final_kills: int = 0
+var final_level: int = 1
+var final_coins: int = 0
+var best_wave: int = 0
+
+var result_panel: PanelContainer
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	layer = 30
-	_build_interface()
+	layer = 20
+	_build_screen()
 
 
-func _build_interface() -> void:
-	background = ColorRect.new()
-	background.color = Color(0.01, 0.005, 0.025, 0.92)
-	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.visible = false
+func show_results(
+	wave: int,
+	kills: int,
+	level: int,
+	coins: int
+) -> void:
+	final_wave = wave
+	final_kills = kills
+	final_level = level
+	final_coins = coins
+
+	best_wave = Profile.best_wave
+
+	_update_results()
+
+
+func _build_screen() -> void:
+	var background := ColorRect.new()
+	background.color = Color(0.015, 0.01, 0.04, 0.92)
+	background.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
 	add_child(background)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	background.add_child(center)
-
 	result_panel = PanelContainer.new()
-	result_panel.custom_minimum_size = Vector2(320, 380)
-	center.add_child(result_panel)
+	result_panel.anchor_left = 0.08
+	result_panel.anchor_right = 0.92
+	result_panel.anchor_top = 0.20
+	result_panel.anchor_bottom = 0.80
+	add_child(result_panel)
 
-	var layout := VBoxContainer.new()
-	layout.add_theme_constant_override("separation", 18)
-	result_panel.add_child(layout)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.045, 0.035, 0.09, 1)
+	style.border_color = Color(0.0, 0.85, 1.0, 1)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(20)
+	result_panel.add_theme_stylebox_override(
+		"panel",
+		style
+	)
 
-	result_label = Label.new()
-	result_label.text = "پایان بازی"
-	result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	result_label.add_theme_font_size_override("font_size", 32)
-	result_label.add_theme_color_override(
+	var content := VBoxContainer.new()
+	content.add_theme_constant_override("separation", 18)
+	result_panel.add_child(content)
+
+	var title := Label.new()
+	title.text = "پایان بازی"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 34)
+	title.add_theme_color_override(
 		"font_color",
-		Color(1.0, 0.2, 0.35)
+		Color(1.0, 0.25, 0.4)
 	)
-	layout.add_child(result_label)
+	content.add_child(title)
 
-	stats_label = Label.new()
-	stats_label.text = "این بار شکست خوردی، اما هنوز فرصت داری."
-	stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	layout.add_child(stats_label)
+	var subtitle := Label.new()
+	subtitle.text = "هر شکست، تجربه‌ای برای پیروزی بعدی است"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 16)
+	content.add_child(subtitle)
 
-	var retry_button := _make_button("تلاش دوباره", _restart)
-	layout.add_child(retry_button)
+	var separator := HSeparator.new()
+	content.add_child(separator)
 
-	var menu_button := _make_button("بازگشت به منوی اصلی", _main_menu)
-	layout.add_child(menu_button)
+	var results := VBoxContainer.new()
+	results.name = "Results"
+	results.add_theme_constant_override("separation", 12)
+	content.add_child(results)
+
+	var retry_button := Button.new()
+	retry_button.text = "شروع دوباره"
+	retry_button.custom_minimum_size = Vector2(0, 54)
+	retry_button.pressed.connect(_restart_game)
+	content.add_child(retry_button)
+
+	var menu_button := Button.new()
+	menu_button.text = "بازگشت به منوی اصلی"
+	menu_button.custom_minimum_size = Vector2(0, 54)
+	menu_button.pressed.connect(_return_to_menu)
+	content.add_child(menu_button)
 
 
-func _make_button(
-	text_value: String,
-	callback: Callable
-) -> Button:
-	var button := Button.new()
-	button.text = text_value
-	button.custom_minimum_size = Vector2(280, 58)
-	button.add_theme_font_size_override("font_size", 19)
-	button.pressed.connect(callback)
-	return button
-
-
-func show_screen() -> void:
-	final_wave = 0
-
-	var wave_managers := get_tree().get_nodes_in_group("wave_manager")
-
-	if not wave_managers.is_empty():
-		final_wave = wave_managers[0].wave_number
-
-	Profile.update_best_wave(final_wave)
-	Profile.total_runs += 1
-	Profile.save_profile()
-
-	stats_label.text = (
-		"موج نهایی: %d\n" % final_wave
-		+ "بالاترین موج: %d\n" % Profile.best_wave
-		+ "دشمنان شکست‌خورده: %d\n" % Profile.total_kills
-		+ "هر شکست، شروع یک تلاش تازه است."
+func _update_results() -> void:
+	var results := result_panel.get_node_or_null(
+		"VBoxContainer/Results"
 	)
 
-	background.visible = true
-	get_tree().paused = true
+	if results == null:
+		return
+
+	for child in results.get_children():
+		child.queue_free()
+
+	_add_result(results, "موج نهایی", str(final_wave))
+	_add_result(results, "تعداد دشمنان شکست‌خورده", str(final_kills))
+	_add_result(results, "سطح بازیکن", str(final_level))
+	_add_result(results, "سکه‌های فعلی", str(final_coins))
+	_add_result(results, "بهترین رکورد موج", str(best_wave))
 
 
-func _restart() -> void:
+func _add_result(
+	container: VBoxContainer,
+	title_text: String,
+	value_text: String
+) -> void:
+	var label := Label.new()
+	label.text = title_text + " : " + value_text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 19)
+	container.add_child(label)
+
+
+func _restart_game() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file(ARENA_SCENE)
+	get_tree().change_scene_to_file("res://scenes/Arena.tscn")
 
 
-func _main_menu() -> void:
+func _return_to_menu() -> void:
 	get_tree().paused = false
-	get_tree().change_scene_to_file(MAIN_SCENE)
+	get_tree().change_scene_to_file("res://scenes/Main.tscn")
