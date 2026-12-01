@@ -8,6 +8,7 @@ var background: ColorRect
 var settings_menu: SettingsScreen
 
 var game_over: bool = false
+var is_transitioning: bool = false
 
 
 func _ready() -> void:
@@ -68,31 +69,29 @@ func _add_button(
 ) -> void:
 	var button := Button.new()
 	button.text = button_text
-	button.custom_minimum_size.y = 48
+	button.custom_minimum_size = Vector2(0, 48)
 	button.pressed.connect(callback)
 	container.add_child(button)
 
 
 func _open_pause() -> void:
-	if game_over:
+	if game_over or is_transitioning:
 		return
 
 	if is_instance_valid(settings_menu):
 		return
 
-	if pause_panel.visible:
-		return
-
-	if get_tree().paused:
+	if pause_panel.visible or get_tree().paused:
 		return
 
 	pause_panel.visible = true
 	background.visible = true
+	pause_button.disabled = true
 	get_tree().paused = true
 
 
 func _resume_game() -> void:
-	if game_over:
+	if game_over or is_transitioning:
 		return
 
 	if is_instance_valid(settings_menu):
@@ -100,11 +99,12 @@ func _resume_game() -> void:
 
 	pause_panel.visible = false
 	background.visible = false
+	pause_button.disabled = false
 	get_tree().paused = false
 
 
 func _open_settings() -> void:
-	if game_over:
+	if game_over or is_transitioning:
 		return
 
 	if is_instance_valid(settings_menu):
@@ -112,7 +112,7 @@ func _open_settings() -> void:
 
 	settings_menu = SettingsScreen.new()
 	settings_menu.process_mode = Node.PROCESS_MODE_ALWAYS
-	get_tree().root.add_child(settings_menu)
+	add_child(settings_menu)
 	settings_menu.open()
 	settings_menu.tree_exited.connect(_on_settings_closed)
 
@@ -122,6 +122,9 @@ func _on_settings_closed() -> void:
 
 
 func hide_for_game_over() -> void:
+	if game_over:
+		return
+
 	game_over = true
 
 	pause_button.visible = false
@@ -131,12 +134,22 @@ func hide_for_game_over() -> void:
 	if is_instance_valid(settings_menu):
 		settings_menu.queue_free()
 
+	get_tree().paused = false
+
 
 func _restart_game() -> void:
+	if is_transitioning:
+		return
+
+	is_transitioning = true
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
 
 func _main_menu() -> void:
+	if is_transitioning:
+		return
+
+	is_transitioning = true
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/Main.tscn")
