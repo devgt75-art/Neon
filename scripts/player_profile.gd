@@ -34,6 +34,9 @@ func load_profile() -> void:
 		config.get_value("player", "name", "بازمانده")
 	)
 
+	if player_name.strip_edges().is_empty():
+		player_name = "بازمانده"
+
 	level = maxi(
 		1,
 		int(config.get_value("player", "level", 1))
@@ -146,22 +149,27 @@ func add_coins(amount: int) -> void:
 	if amount <= 0:
 		return
 
+	var previous_coins := coins
+	var previous_total := total_coins_earned
+
 	coins += amount
 	total_coins_earned += amount
 
 	if not save_profile():
-		coins -= amount
-		total_coins_earned -= amount
+		coins = previous_coins
+		total_coins_earned = previous_total
 
 
 func spend_coins(amount: int) -> bool:
 	if amount <= 0 or coins < amount:
 		return false
 
+	var previous_coins := coins
+
 	coins -= amount
 
 	if not save_profile():
-		coins += amount
+		coins = previous_coins
 		return false
 
 	return true
@@ -219,7 +227,22 @@ func get_player_statistics() -> Dictionary:
 	}
 
 
-func reset_profile() -> void:
+func reset_profile() -> bool:
+	var previous_data := {
+		"player_name": player_name,
+		"level": level,
+		"experience": experience,
+		"coins": coins,
+		"total_kills": total_kills,
+		"total_runs": total_runs,
+		"best_wave": best_wave,
+		"total_waves_completed": total_waves_completed,
+		"total_coins_earned": total_coins_earned,
+		"best_run_kills": best_run_kills,
+		"last_save_time": last_save_time,
+		"stats": stats.duplicate(true)
+	}
+
 	player_name = "بازمانده"
 	level = 1
 	experience = 0
@@ -233,4 +256,20 @@ func reset_profile() -> void:
 	last_save_time = ""
 	stats.clear()
 
-	save_profile()
+	if save_profile():
+		return true
+
+	player_name = previous_data["player_name"]
+	level = previous_data["level"]
+	experience = previous_data["experience"]
+	coins = previous_data["coins"]
+	total_kills = previous_data["total_kills"]
+	total_runs = previous_data["total_runs"]
+	best_wave = previous_data["best_wave"]
+	total_waves_completed = previous_data["total_waves_completed"]
+	total_coins_earned = previous_data["total_coins_earned"]
+	best_run_kills = previous_data["best_run_kills"]
+	last_save_time = previous_data["last_save_time"]
+	stats = previous_data["stats"]
+
+	return false
