@@ -77,7 +77,6 @@ func save_profile() -> void:
 	config.set_value("player", "total_coins_earned", total_coins_earned)
 	config.set_value("player", "best_run_kills", best_run_kills)
 	config.set_value("player", "last_save_time", last_save_time)
-
 	config.set_value("player", "stats", stats)
 
 	var error := config.save(SAVE_PATH)
@@ -105,9 +104,11 @@ func spend_coins(amount: int) -> bool:
 
 
 func update_best_wave(wave: int) -> void:
-	if wave > best_wave:
-		best_wave = wave
-		save_profile()
+	if wave <= best_wave:
+		return
+
+	best_wave = wave
+	save_profile()
 
 
 func register_run() -> void:
@@ -121,13 +122,19 @@ func register_wave_completed() -> void:
 
 
 func register_run_kills(kills: int) -> void:
-	if kills > best_run_kills:
-		best_run_kills = kills
-		save_profile()
+	if kills < 0:
+		return
+
+	if kills <= best_run_kills:
+		return
+
+	best_run_kills = kills
+	save_profile()
 
 
 func get_player_statistics() -> Dictionary:
 	return {
+		"name": player_name,
 		"level": level,
 		"experience": experience,
 		"coins": coins,
@@ -136,7 +143,8 @@ func get_player_statistics() -> Dictionary:
 		"best_wave": best_wave,
 		"total_waves_completed": total_waves_completed,
 		"total_coins_earned": total_coins_earned,
-		"best_run_kills": best_run_kills
+		"best_run_kills": best_run_kills,
+		"last_save_time": last_save_time
 	}
 
 
@@ -153,4 +161,5 @@ func reset_profile() -> void:
 	best_run_kills = 0
 	last_save_time = ""
 	stats.clear()
+
 	save_profile()
