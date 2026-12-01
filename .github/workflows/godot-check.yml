@@ -43,3 +43,11 @@ jobs:
             -w /project \
             barichello/godot-ci:4.3 \
             godot --headless --path . --quit-after 5
+
+      - name: Smoke test arena gameplay
+        run: |
+          docker run --rm \
+            -v "$PWD:/project" \
+            -w /project \
+            barichello/godot-ci:4.3 \
+            godot --headless --path . --script res://tests/arena_smoke_test.gd
