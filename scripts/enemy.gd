@@ -123,6 +123,8 @@ func _attack_player() -> void:
 		return
 
 	target.take_damage(contact_damage)
+	if is_instance_valid(visual):
+		visual.play_attack(target.global_position - global_position)
 
 	attack_cooldown = attack_interval
 
