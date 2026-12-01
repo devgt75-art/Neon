@@ -11,6 +11,8 @@ var best_wave: int = 0
 var best_run_kills: int = 0
 
 var result_panel: PanelContainer
+var results_container: VBoxContainer
+
 var retry_button: Button
 var menu_button: Button
 
@@ -47,6 +49,7 @@ func show_results(
 	_update_results()
 
 	visible = true
+
 	retry_button.disabled = false
 	menu_button.disabled = false
 
@@ -111,14 +114,15 @@ func _build_screen() -> void:
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	content.add_child(scroll)
 
-	var results := VBoxContainer.new()
-	results.name = "Results"
-	results.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	results.add_theme_constant_override("separation", 12)
-	scroll.add_child(results)
+	results_container = VBoxContainer.new()
+	results_container.name = "Results"
+	results_container.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	results_container.add_theme_constant_override("separation", 12)
+	scroll.add_child(results_container)
 
 	retry_button = Button.new()
 	retry_button.text = "شروع دوباره"
@@ -134,24 +138,20 @@ func _build_screen() -> void:
 
 
 func _update_results() -> void:
-	var results := result_panel.get_node_or_null(
-		"Content/Results"
-	)
-
-	if results == null:
+	if not is_instance_valid(results_container):
 		return
 
-	for child in results.get_children():
+	for child in results_container.get_children():
 		child.queue_free()
 
-	_add_result(results, "موج نهایی", str(final_wave))
-	_add_result(results, "کشتار این مسابقه", str(final_kills))
-	_add_result(results, "سطح بازیکن", str(final_level))
-	_add_result(results, "سکه‌های فعلی", str(final_coins))
-	_add_result(results, "بهترین رکورد موج", str(best_wave))
+	_add_result(results_container, "موج نهایی", str(final_wave))
+	_add_result(results_container, "کشتار این مسابقه", str(final_kills))
+	_add_result(results_container, "سطح بازیکن", str(final_level))
+	_add_result(results_container, "سکه‌های فعلی", str(final_coins))
+	_add_result(results_container, "بهترین رکورد موج", str(best_wave))
 
 	_add_result(
-		results,
+		results_container,
 		"بیشترین کشتار در یک مسابقه",
 		str(best_run_kills)
 	)
