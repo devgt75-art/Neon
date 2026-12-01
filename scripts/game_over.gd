@@ -2,108 +2,105 @@
 extends CanvasLayer
 class_name GameOver
 
-var panel: PanelContainer
-var title_label: Label
-var result_label: Label
+const MAIN_SCENE := "res://scenes/Main.tscn"
+const ARENA_SCENE := "res://scenes/Arena.tscn"
 
-var is_visible := false
+var background: ColorRect
+var result_panel: PanelContainer
+var result_label: Label
+var stats_label: Label
+
+var final_wave: int = 0
 
 
 func _ready() -> void:
-    process_mode = Node.PROCESS_MODE_ALWAYS
-    _build_interface()
-    hide_screen()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	layer = 30
+	_build_interface()
 
 
 func _build_interface() -> void:
-    var background := ColorRect.new()
-    background.color = Color(0.01, 0.015, 0.04, 0.88)
-    background.set_anchors_and_offsets_preset(
-        Control.PRESET_FULL_RECT
-    )
-    add_child(background)
+	background = ColorRect.new()
+	background.color = Color(0.01, 0.005, 0.025, 0.92)
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.visible = false
+	add_child(background)
 
-    panel = PanelContainer.new()
-    panel.set_anchors_preset(Control.PRESET_CENTER)
-    panel.position = Vector2(-190, -240)
-    panel.size = Vector2(380, 480)
-    panel.add_theme_stylebox_override(
-        "panel",
-        _create_style()
-    )
-    background.add_child(panel)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	background.add_child(center)
 
-    var layout := VBoxContainer.new()
-    layout.alignment = BoxContainer.ALIGNMENT_CENTER
-    layout.add_theme_constant_override("separation", 20)
-    panel.add_child(layout)
+	result_panel = PanelContainer.new()
+	result_panel.custom_minimum_size = Vector2(320, 380)
+	center.add_child(result_panel)
 
-    title_label = Label.new()
-    title_label.text = "پایان بازی"
-    title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title_label.add_theme_font_size_override("font_size", 34)
-    title_label.add_theme_color_override(
-        "font_color",
-        Color("#FF426D")
-    )
-    layout.add_child(title_label)
+	var layout := VBoxContainer.new()
+	layout.add_theme_constant_override("separation", 18)
+	result_panel.add_child(layout)
 
-    result_label = Label.new()
-    result_label.text = "شما شکست خوردید"
-    result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    result_label.add_theme_font_size_override("font_size", 19)
-    result_label.add_theme_color_override(
-        "font_color",
-        Color.WHITE
-    )
-    layout.add_child(result_label)
+	result_label = Label.new()
+	result_label.text = "پایان بازی"
+	result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	result_label.add_theme_font_size_override("font_size", 32)
+	result_label.add_theme_color_override(
+		"font_color",
+		Color(1.0, 0.2, 0.35)
+	)
+	layout.add_child(result_label)
 
-    _add_button(layout, "تلاش دوباره", _restart)
-    _add_button(layout, "بازگشت به منوی اصلی", _main_menu)
+	stats_label = Label.new()
+	stats_label.text = "این بار شکست خوردی، اما هنوز فرصت داری."
+	stats_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stats_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	layout.add_child(stats_label)
+
+	var retry_button := _make_button("تلاش دوباره", _restart)
+	layout.add_child(retry_button)
+
+	var menu_button := _make_button("بازگشت به منوی اصلی", _main_menu)
+	layout.add_child(menu_button)
 
 
-func _create_style() -> StyleBoxFlat:
-    var style := StyleBoxFlat.new()
-    style.bg_color = Color("#10152B")
-    style.border_color = Color("#FF426D")
-    style.set_border_width_all(3)
-    style.set_corner_radius_all(20)
-    style.content_margin_left = 25
-    style.content_margin_right = 25
-    style.content_margin_top = 30
-    style.content_margin_bottom = 30
-    return style
-
-
-func _add_button(
-    parent: VBoxContainer,
-    caption: String,
-    callback: Callable
-) -> void:
-    var button := Button.new()
-    button.text = caption
-    button.custom_minimum_size = Vector2(290, 60)
-    button.add_theme_font_size_override("font_size", 19)
-    button.pressed.connect(callback)
-    parent.add_child(button)
+func _make_button(
+	text_value: String,
+	callback: Callable
+) -> Button:
+	var button := Button.new()
+	button.text = text_value
+	button.custom_minimum_size = Vector2(280, 58)
+	button.add_theme_font_size_override("font_size", 19)
+	button.pressed.connect(callback)
+	return button
 
 
 func show_screen() -> void:
-    is_visible = true
-    visible = true
-    get_tree().paused = true
+	final_wave = 0
 
+	var wave_managers := get_tree().get_nodes_in_group("wave_manager")
 
-func hide_screen() -> void:
-    is_visible = false
-    visible = false
+	if not wave_managers.is_empty():
+		final_wave = wave_managers[0].wave_number
+
+	Profile.update_best_wave(final_wave)
+	Profile.total_runs += 1
+	Profile.save_profile()
+
+	stats_label.text = (
+		"موج نهایی: %d\n" % final_wave
+		+ "بالاترین موج: %d\n" % Profile.best_wave
+		+ "دشمنان شکست‌خورده: %d\n" % Profile.total_kills
+		+ "هر شکست، شروع یک تلاش تازه است."
+	)
+
+	background.visible = true
+	get_tree().paused = true
 
 
 func _restart() -> void:
-    get_tree().paused = false
-    get_tree().reload_current_scene()
+	get_tree().paused = false
+	get_tree().change_scene_to_file(ARENA_SCENE)
 
 
 func _main_menu() -> void:
-    get_tree().paused = false
-    get_tree().change_scene_to_file("res://scenes/Main.tscn")
+	get_tree().paused = false
+	get_tree().change_scene_to_file(MAIN_SCENE)
