@@ -6,6 +6,8 @@ signal wave_started(wave_number: int)
 signal wave_completed(wave_number: int)
 
 const ENEMY_SCENE = preload("res://scenes/Enemy.tscn")
+const ARENA_SIZE := Vector2(1800, 1800)
+const SPAWN_MARGIN := 100.0
 
 var wave_number: int = 0
 var enemies_alive: int = 0
@@ -68,20 +70,24 @@ func _spawn_enemy() -> void:
 	if enemy == null:
 		return
 
-	var angle := randf_range(0.0, TAU)
-	var distance := randf_range(550.0, 700.0)
-
-	var spawn_position := (
-		target.global_position
-		+ Vector2.from_angle(angle) * distance
-	)
-
 	enemy.speed = 105.0 + wave_number * 5.0
 	enemy.max_health = 40.0 + wave_number * 12.0
 	enemy.contact_damage = 10.0 + wave_number * 1.5
 
+	var angle := randf_range(0.0, TAU)
+	var distance := randf_range(550.0, 700.0)
+
+	var spawn_position := target.global_position
+	spawn_position += Vector2.from_angle(angle) * distance
+
+	var minimum := Vector2(SPAWN_MARGIN, SPAWN_MARGIN)
+	var maximum := ARENA_SIZE - minimum
+
+	spawn_position = spawn_position.clamp(minimum, maximum)
+
 	add_child(enemy)
 	enemy.global_position = spawn_position
+
 	enemy.enemy_died.connect(_on_enemy_died)
 
 	enemies_alive += 1
@@ -102,7 +108,19 @@ func _check_wave_complete() -> void:
 
 	if enemies_alive == 0 and enemies_pending == 0:
 		wave_active = false
+
 		wave_completed.emit(wave_number)
+
+		var managers := get_tree().get_nodes_in_group(
+			"progression_manager"
+		)
+
+		if not managers.is_empty():
+			var progression = managers[0]
+
+			if progression.has_method("register_wave_completed"):
+				progression.register_wave_completed(wave_number)
+
 		next_wave_timer.start(4.0)
 
 
