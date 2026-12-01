@@ -5,8 +5,10 @@ class_name ProgressionManager
 var current_experience: int = 0
 var required_experience: int = 100
 var player_level: int = 1
+
 var total_kills: int = 0
 var best_wave: int = 0
+
 var current_run_kills: int = 0
 var run_finished: bool = false
 
@@ -14,10 +16,13 @@ var run_finished: bool = false
 func _ready() -> void:
 	add_to_group("progression_manager")
 
-	player_level = Profile.level
-	current_experience = Profile.experience
-	total_kills = Profile.total_kills
-	best_wave = Profile.best_wave
+	player_level = maxi(1, Profile.level)
+	current_experience = maxi(0, Profile.experience)
+
+	total_kills = maxi(0, Profile.total_kills)
+	best_wave = maxi(0, Profile.best_wave)
+
+	required_experience = _get_experience_requirement(player_level)
 
 	current_run_kills = 0
 	run_finished = false
@@ -27,6 +32,10 @@ func _ready() -> void:
 
 	Achievements.register_level(player_level)
 	Achievements.register_kill(total_kills)
+
+
+func _get_experience_requirement(level: int) -> int:
+	return 100 + (maxi(1, level) - 1) * 50
 
 
 func register_enemy_kill() -> void:
@@ -39,6 +48,7 @@ func register_enemy_kill() -> void:
 	Profile.total_kills = total_kills
 
 	var multiplier := Difficulty.get_reward_multiplier()
+
 	var coin_reward := roundi(10.0 * multiplier)
 	var experience_reward := roundi(20.0 * multiplier)
 
@@ -53,17 +63,19 @@ func register_enemy_kill() -> void:
 
 
 func add_experience(amount: int) -> void:
-	if amount <= 0:
+	if amount <= 0 or run_finished:
 		return
 
 	current_experience += amount
 
 	while current_experience >= required_experience:
 		current_experience -= required_experience
+
 		player_level += 1
-		required_experience = 100 + (player_level - 1) * 50
+		required_experience = _get_experience_requirement(player_level)
 
 		Profile.level = player_level
+
 		Achievements.register_level(player_level)
 
 	Profile.experience = current_experience
@@ -85,6 +97,7 @@ func register_wave_completed(wave_number: int) -> void:
 	)
 
 	Profile.add_coins(coin_reward)
+
 	add_experience(experience_reward)
 
 	Profile.register_wave_completed()
@@ -104,6 +117,7 @@ func register_run_finished() -> void:
 		return
 
 	run_finished = true
+
 	Profile.register_run_kills(current_run_kills)
 	Profile.save_profile()
 
