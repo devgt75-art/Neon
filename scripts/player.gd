@@ -21,6 +21,7 @@ var is_dead: bool = false
 
 var joystick: MobileJoystick
 var projectile_scene = preload("res://scenes/Projectile.tscn")
+@onready var visual: NeonCharacterVisual = get_node_or_null("Visual") as NeonCharacterVisual
 
 
 func _ready() -> void:
@@ -168,6 +169,8 @@ func _fire_projectile(direction: Vector2) -> void:
 
 	current_scene.add_child(projectile)
 	projectile.global_position = global_position
+	if is_instance_valid(visual):
+		visual.play_attack(direction)
 
 	fire_timer = maxf(0.08, fire_rate)
 
@@ -177,6 +180,8 @@ func take_damage(amount: float) -> void:
 		return
 
 	current_health = maxf(0.0, current_health - amount)
+	if is_instance_valid(visual):
+		visual.play_hit()
 
 	if is_instance_valid(Settings):
 		Settings.vibrate(100)
@@ -201,6 +206,8 @@ func _die() -> void:
 
 	is_dead = true
 	velocity = Vector2.ZERO
+	if is_instance_valid(visual):
+		visual.play_death()
 
 	set_physics_process(false)
 
