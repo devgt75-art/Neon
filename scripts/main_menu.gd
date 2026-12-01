@@ -5,6 +5,7 @@ var status_label: Label
 var shop_instance: UpgradeShop
 var settings_instance: SettingsMenu
 var mission_instance: MissionScreen
+var achievement_instance: AchievementScreen
 
 
 func _ready() -> void:
@@ -133,4 +134,13 @@ func _open_heroes() -> void:
 
 
 func _open_achievements() -> void:
-	status_label.text = "بخش دستاوردها در حال توسعه است"
+	if is_instance_valid(achievement_instance):
+		return
+
+	achievement_instance = AchievementScreen.new()
+	get_tree().root.add_child(achievement_instance)
+	achievement_instance.tree_exited.connect(_on_achievements_closed)
+
+
+func _on_achievements_closed() -> void:
+	achievement_instance = null
