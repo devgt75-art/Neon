@@ -6,6 +6,7 @@ var current_experience: int = 0
 var required_experience: int = 100
 var player_level: int = 1
 var total_kills: int = 0
+var best_wave: int = 0
 
 
 func _ready() -> void:
@@ -14,6 +15,7 @@ func _ready() -> void:
 	player_level = Profile.level
 	current_experience = Profile.experience
 	total_kills = Profile.total_kills
+	best_wave = Profile.best_wave
 
 	Missions.register_run()
 
@@ -74,6 +76,10 @@ func register_wave_completed(wave_number: int) -> void:
 	Profile.add_coins(coin_reward)
 	add_experience(experience_reward)
 
+	if wave_number > best_wave:
+		best_wave = wave_number
+		Profile.update_best_wave(wave_number)
+
 	Missions.register_wave(wave_number)
 	Achievements.register_wave(wave_number)
 
@@ -97,6 +103,10 @@ func get_level() -> int:
 
 func get_total_kills() -> int:
 	return total_kills
+
+
+func get_best_wave() -> int:
+	return best_wave
 
 
 func get_current_experience() -> int:
