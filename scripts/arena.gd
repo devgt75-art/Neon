@@ -17,6 +17,8 @@ var pause_menu: PauseMenu
 var game_over: GameOver
 var wave_manager: WaveManager
 
+var game_has_ended: bool = false
+
 
 func _ready() -> void:
 	randomize()
@@ -163,16 +165,35 @@ func _connect_wave_manager() -> void:
 
 
 func _on_wave_started(number: int) -> void:
+	if game_has_ended:
+		return
+
 	if is_instance_valid(hud):
 		hud.set_wave(number)
 
 
 func _on_wave_completed(number: int) -> void:
+	if game_has_ended:
+		return
+
 	print("موج %d با موفقیت تمام شد" % number)
 
 
 func _on_player_died() -> void:
+	if game_has_ended:
+		return
+
+	game_has_ended = true
+
+	if is_instance_valid(pause_menu):
+		pause_menu.hide_for_game_over()
+
+	if is_instance_valid(progression):
+		progression.register_run_finished()
+
 	if not is_instance_valid(game_over):
+		push_error("صفحه پایان بازی پیدا نشد")
+		get_tree().paused = true
 		return
 
 	var final_wave := 0
@@ -180,8 +201,13 @@ func _on_player_died() -> void:
 	if is_instance_valid(wave_manager):
 		final_wave = wave_manager.get_wave_number()
 
-	var final_kills := progression.get_current_run_kills()
-	var final_level := progression.get_level()
+	var final_kills := 0
+	var final_level := Profile.level
+
+	if is_instance_valid(progression):
+		final_kills = progression.get_current_run_kills()
+		final_level = progression.get_level()
+
 	var final_coins := Profile.coins
 
 	game_over.show_results(
