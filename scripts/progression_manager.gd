@@ -17,19 +17,27 @@ func _ready() -> void:
 
 	Missions.register_run()
 
+	Achievements.register_level(player_level)
+	Achievements.register_kill(total_kills)
+
 
 func register_enemy_kill() -> void:
 	total_kills += 1
 	Profile.total_kills = total_kills
 
 	Profile.add_coins(10)
+
 	Missions.register_kill()
+	Achievements.register_kill(total_kills)
 
 	add_experience(20)
 	Profile.save_profile()
 
 
 func add_experience(amount: int) -> void:
+	if amount <= 0:
+		return
+
 	current_experience += amount
 
 	while current_experience >= required_experience:
@@ -37,13 +45,16 @@ func add_experience(amount: int) -> void:
 		player_level += 1
 		required_experience = 100 + (player_level - 1) * 50
 
-	Profile.level = player_level
+		Profile.level = player_level
+		Achievements.register_level(player_level)
+
 	Profile.experience = current_experience
 	Profile.save_profile()
 
 
 func register_wave_completed(wave_number: int) -> void:
 	Missions.register_wave(wave_number)
+	Achievements.register_wave(wave_number)
 
 
 func get_progress_ratio() -> float:
