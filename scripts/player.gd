@@ -207,6 +207,7 @@ func _die() -> void:
 	is_dead = true
 	velocity = Vector2.ZERO
 	if is_instance_valid(visual):
+		visual.process_mode = Node.PROCESS_MODE_ALWAYS
 		visual.play_death()
 
 	set_physics_process(false)
