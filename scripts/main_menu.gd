@@ -2,6 +2,8 @@
 extends Control
 
 var status_label: Label
+var profile_label: Label
+
 var shop_instance: UpgradeShop
 var settings_instance: SettingsScreen
 var mission_instance: MissionScreen
@@ -13,6 +15,7 @@ var statistics_instance: StatisticsScreen
 
 func _ready() -> void:
 	_build_menu()
+	_refresh_profile()
 
 
 func _build_menu() -> void:
@@ -57,11 +60,7 @@ func _build_menu() -> void:
 	subtitle.add_theme_font_size_override("font_size", 23)
 	layout.add_child(subtitle)
 
-	var profile_label := Label.new()
-	profile_label.text = "سطح %d     |     سکه %d" % [
-		Profile.level,
-		Profile.coins
-	]
+	profile_label = Label.new()
 	profile_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	layout.add_child(profile_label)
 
@@ -87,6 +86,16 @@ func _build_menu() -> void:
 	layout.add_child(footer)
 
 
+func _refresh_profile() -> void:
+	if not is_instance_valid(profile_label):
+		return
+
+	profile_label.text = "سطح %d     |     سکه %d" % [
+		Profile.level,
+		Profile.coins
+	]
+
+
 func _add_menu_button(
 	container: VBoxContainer,
 	button_text: String,
@@ -110,12 +119,13 @@ func _open_statistics() -> void:
 		return
 
 	statistics_instance = StatisticsScreen.new()
-	get_tree().root.add_child(statistics_instance)
+	add_child(statistics_instance)
 	statistics_instance.tree_exited.connect(_on_statistics_closed)
 
 
 func _on_statistics_closed() -> void:
 	statistics_instance = null
+	_refresh_profile()
 
 
 func _open_shop() -> void:
@@ -123,12 +133,13 @@ func _open_shop() -> void:
 		return
 
 	shop_instance = UpgradeShop.new()
-	get_tree().root.add_child(shop_instance)
+	add_child(shop_instance)
 	shop_instance.tree_exited.connect(_on_shop_closed)
 
 
 func _on_shop_closed() -> void:
 	shop_instance = null
+	_refresh_profile()
 
 
 func _open_settings() -> void:
@@ -136,13 +147,14 @@ func _open_settings() -> void:
 		return
 
 	settings_instance = SettingsScreen.new()
-	get_tree().root.add_child(settings_instance)
-	settings_instance.open()
+	add_child(settings_instance)
 	settings_instance.tree_exited.connect(_on_settings_closed)
+	settings_instance.open()
 
 
 func _on_settings_closed() -> void:
 	settings_instance = null
+	_refresh_profile()
 
 
 func _open_missions() -> void:
@@ -150,12 +162,13 @@ func _open_missions() -> void:
 		return
 
 	mission_instance = MissionScreen.new()
-	get_tree().root.add_child(mission_instance)
+	add_child(mission_instance)
 	mission_instance.tree_exited.connect(_on_missions_closed)
 
 
 func _on_missions_closed() -> void:
 	mission_instance = null
+	_refresh_profile()
 
 
 func _open_heroes() -> void:
@@ -163,12 +176,13 @@ func _open_heroes() -> void:
 		return
 
 	hero_instance = HeroScreen.new()
-	get_tree().root.add_child(hero_instance)
+	add_child(hero_instance)
 	hero_instance.tree_exited.connect(_on_heroes_closed)
 
 
 func _on_heroes_closed() -> void:
 	hero_instance = null
+	_refresh_profile()
 
 
 func _open_achievements() -> void:
@@ -176,12 +190,13 @@ func _open_achievements() -> void:
 		return
 
 	achievement_instance = AchievementScreen.new()
-	get_tree().root.add_child(achievement_instance)
+	add_child(achievement_instance)
 	achievement_instance.tree_exited.connect(_on_achievements_closed)
 
 
 func _on_achievements_closed() -> void:
 	achievement_instance = null
+	_refresh_profile()
 
 
 func _open_difficulty() -> void:
@@ -189,9 +204,10 @@ func _open_difficulty() -> void:
 		return
 
 	difficulty_instance = DifficultyScreen.new()
-	get_tree().root.add_child(difficulty_instance)
+	add_child(difficulty_instance)
 	difficulty_instance.tree_exited.connect(_on_difficulty_closed)
 
 
 func _on_difficulty_closed() -> void:
 	difficulty_instance = null
+	_refresh_profile()
