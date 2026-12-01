@@ -11,6 +11,11 @@ var total_kills: int = 0
 var total_runs: int = 0
 var best_wave: int = 0
 
+var total_waves_completed: int = 0
+var total_coins_earned: int = 0
+var best_run_kills: int = 0
+var last_save_time: String = ""
+
 var stats: Dictionary = {}
 
 
@@ -26,17 +31,39 @@ func load_profile() -> void:
 		return
 
 	player_name = str(config.get_value("player", "name", "بازمانده"))
-	level = int(config.get_value("player", "level", 1))
-	experience = int(config.get_value("player", "experience", 0))
-	coins = int(config.get_value("player", "coins", 0))
-	total_kills = int(config.get_value("player", "total_kills", 0))
-	total_runs = int(config.get_value("player", "total_runs", 0))
-	best_wave = int(config.get_value("player", "best_wave", 0))
+	level = maxi(1, int(config.get_value("player", "level", 1)))
+	experience = maxi(0, int(config.get_value("player", "experience", 0)))
+	coins = maxi(0, int(config.get_value("player", "coins", 0)))
+	total_kills = maxi(0, int(config.get_value("player", "total_kills", 0)))
+	total_runs = maxi(0, int(config.get_value("player", "total_runs", 0)))
+	best_wave = maxi(0, int(config.get_value("player", "best_wave", 0)))
+
+	total_waves_completed = maxi(
+		0,
+		int(config.get_value("player", "total_waves_completed", 0))
+	)
+
+	total_coins_earned = maxi(
+		0,
+		int(config.get_value("player", "total_coins_earned", 0))
+	)
+
+	best_run_kills = maxi(
+		0,
+		int(config.get_value("player", "best_run_kills", 0))
+	)
+
+	last_save_time = str(
+		config.get_value("player", "last_save_time", "")
+	)
+
 	stats = config.get_value("player", "stats", {})
 
 
 func save_profile() -> void:
 	var config := ConfigFile.new()
+
+	last_save_time = Time.get_datetime_string_from_system()
 
 	config.set_value("player", "name", player_name)
 	config.set_value("player", "level", level)
@@ -45,6 +72,12 @@ func save_profile() -> void:
 	config.set_value("player", "total_kills", total_kills)
 	config.set_value("player", "total_runs", total_runs)
 	config.set_value("player", "best_wave", best_wave)
+
+	config.set_value("player", "total_waves_completed", total_waves_completed)
+	config.set_value("player", "total_coins_earned", total_coins_earned)
+	config.set_value("player", "best_run_kills", best_run_kills)
+	config.set_value("player", "last_save_time", last_save_time)
+
 	config.set_value("player", "stats", stats)
 
 	var error := config.save(SAVE_PATH)
@@ -58,6 +91,7 @@ func add_coins(amount: int) -> void:
 		return
 
 	coins += amount
+	total_coins_earned += amount
 	save_profile()
 
 
@@ -76,6 +110,36 @@ func update_best_wave(wave: int) -> void:
 		save_profile()
 
 
+func register_run() -> void:
+	total_runs += 1
+	save_profile()
+
+
+func register_wave_completed() -> void:
+	total_waves_completed += 1
+	save_profile()
+
+
+func register_run_kills(kills: int) -> void:
+	if kills > best_run_kills:
+		best_run_kills = kills
+		save_profile()
+
+
+func get_player_statistics() -> Dictionary:
+	return {
+		"level": level,
+		"experience": experience,
+		"coins": coins,
+		"total_kills": total_kills,
+		"total_runs": total_runs,
+		"best_wave": best_wave,
+		"total_waves_completed": total_waves_completed,
+		"total_coins_earned": total_coins_earned,
+		"best_run_kills": best_run_kills
+	}
+
+
 func reset_profile() -> void:
 	player_name = "بازمانده"
 	level = 1
@@ -84,5 +148,9 @@ func reset_profile() -> void:
 	total_kills = 0
 	total_runs = 0
 	best_wave = 0
+	total_waves_completed = 0
+	total_coins_earned = 0
+	best_run_kills = 0
+	last_save_time = ""
 	stats.clear()
 	save_profile()
