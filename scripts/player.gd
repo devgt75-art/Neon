@@ -28,12 +28,18 @@ func _ready() -> void:
 	_apply_hero_bonuses()
 	_apply_upgrade_bonuses()
 
+	max_health = maxf(1.0, max_health)
+	speed = maxf(1.0, speed)
+	damage = maxf(1.0, damage)
+	fire_rate = maxf(0.08, fire_rate)
+
 	current_health = max_health
 	health_changed.emit(current_health, max_health)
 
 
 func _physics_process(delta: float) -> void:
 	if is_dead:
+		velocity = Vector2.ZERO
 		return
 
 	fire_timer = maxf(0.0, fire_timer - delta)
@@ -47,15 +53,22 @@ func _physics_process(delta: float) -> void:
 
 
 func _apply_hero_bonuses() -> void:
+	speed = base_speed
+	max_health = base_max_health
+	damage = base_damage
+	fire_rate = base_fire_rate
+
 	var hero := Heroes.get_selected_hero()
 
 	if hero.is_empty():
 		return
 
 	speed = base_speed * float(hero.get("speed", 1.0))
-	max_health = base_max_health * float(hero.get("health", 100.0)) / 100.0
+	max_health = (
+		base_max_health *
+		float(hero.get("health", 100.0)) / 100.0
+	)
 	damage = base_damage * float(hero.get("damage", 1.0))
-	fire_rate = base_fire_rate
 
 
 func _apply_upgrade_bonuses() -> void:
@@ -86,7 +99,7 @@ func _get_movement_input() -> Vector2:
 			"move_down"
 		)
 
-	return direction.normalized()
+	return direction.limit_length(1.0)
 
 
 func set_joystick(value: MobileJoystick) -> void:
@@ -94,7 +107,7 @@ func set_joystick(value: MobileJoystick) -> void:
 
 
 func _update_auto_attack() -> void:
-	if fire_timer > 0.0:
+	if is_dead or fire_timer > 0.0:
 		return
 
 	var enemies := get_tree().get_nodes_in_group("enemies")
@@ -102,20 +115,25 @@ func _update_auto_attack() -> void:
 	if enemies.is_empty():
 		return
 
-	var nearest_enemy: Node2D
+	var nearest_enemy: Node2D = null
 	var nearest_distance := INF
 
 	for enemy in enemies:
 		if not is_instance_valid(enemy):
 			continue
 
+		if not enemy is Node2D:
+			continue
+
+		var enemy_node := enemy as Node2D
+
 		var distance := global_position.distance_squared_to(
-			enemy.global_position
+			enemy_node.global_position
 		)
 
 		if distance < nearest_distance:
 			nearest_distance = distance
-			nearest_enemy = enemy
+			nearest_enemy = enemy_node
 
 	if nearest_enemy == null:
 		return
@@ -124,10 +142,21 @@ func _update_auto_attack() -> void:
 		nearest_enemy.global_position - global_position
 	).normalized()
 
+	if direction == Vector2.ZERO:
+		return
+
 	_fire_projectile(direction)
 
 
 func _fire_projectile(direction: Vector2) -> void:
+	if is_dead:
+		return
+
+	var current_scene := get_tree().current_scene
+
+	if current_scene == null:
+		return
+
 	var projectile := projectile_scene.instantiate() as Projectile
 
 	if projectile == null:
@@ -137,7 +166,7 @@ func _fire_projectile(direction: Vector2) -> void:
 	projectile.direction = direction
 	projectile.global_position = global_position
 
-	get_tree().current_scene.add_child(projectile)
+	current_scene.add_child(projectile)
 
 	fire_timer = maxf(0.08, fire_rate)
 
@@ -167,6 +196,11 @@ func _die() -> void:
 
 	is_dead = true
 	velocity = Vector2.ZERO
+
+	set_physics_process(false)
+	collision_layer = 0
+	collision_mask = 0
+
 	player_died.emit()
 
 
@@ -174,4 +208,8 @@ func get_health_ratio() -> float:
 	if max_health <= 0.0:
 		return 0.0
 
-	return current_health / max_health
+	return clampf(
+		current_health / max_health,
+		0.0,
+		1.0
+	)
