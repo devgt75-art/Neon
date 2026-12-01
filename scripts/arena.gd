@@ -133,7 +133,6 @@ func _create_joystick() -> void:
 func _create_progression() -> void:
 	progression = ProgressionManager.new()
 	add_child(progression)
-	progression.add_to_group("progression_manager")
 
 
 func _create_hud() -> void:
@@ -173,5 +172,23 @@ func _on_wave_completed(number: int) -> void:
 
 
 func _on_player_died() -> void:
-	if is_instance_valid(game_over):
-		game_over.show_screen()
+	if not is_instance_valid(game_over):
+		return
+
+	var final_wave := 0
+
+	if is_instance_valid(wave_manager):
+		final_wave = wave_manager.get_wave_number()
+
+	var final_kills := progression.get_current_run_kills()
+	var final_level := progression.get_level()
+	var final_coins := Profile.coins
+
+	game_over.show_results(
+		final_wave,
+		final_kills,
+		final_level,
+		final_coins
+	)
+
+	get_tree().paused = true
