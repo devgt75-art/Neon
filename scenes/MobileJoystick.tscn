@@ -4,14 +4,16 @@
 [ext_resource type="Script" path="res://scripts/mobile_joystick.gd" id="1"]
 
 [node name="MobileJoystick" type="Control"]
+layout_mode = 3
 anchors_preset = 0
 anchor_left = 0.0
 anchor_top = 1.0
 anchor_right = 0.0
 anchor_bottom = 1.0
 offset_left = 25.0
-offset_top = -205.0
-offset_right = 205.0
+offset_top = -225.0
+offset_right = 225.0
 offset_bottom = -25.0
+custom_minimum_size = Vector2(200, 200)
 mouse_filter = 1
 script = ExtResource("1")
