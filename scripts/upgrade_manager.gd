@@ -2,6 +2,8 @@
 extends Node
 class_name UpgradeManager
 
+const SAVE_PATH := "user://upgrades.cfg"
+
 const UPGRADES := {
 	"damage": {
 		"name": "قدرت حمله",
@@ -46,7 +48,7 @@ func _ready() -> void:
 
 func load_upgrades() -> void:
 	var config := ConfigFile.new()
-	var error := config.load("user://upgrades.cfg")
+	var error := config.load(SAVE_PATH)
 
 	for upgrade_id in UPGRADES.keys():
 		levels[upgrade_id] = 0
@@ -55,10 +57,12 @@ func load_upgrades() -> void:
 		return
 
 	for upgrade_id in UPGRADES.keys():
+		var maximum := int(UPGRADES[upgrade_id]["max_level"])
+
 		levels[upgrade_id] = clampi(
 			int(config.get_value("levels", upgrade_id, 0)),
 			0,
-			int(UPGRADES[upgrade_id].max_level)
+			maximum
 		)
 
 
@@ -66,9 +70,16 @@ func save_upgrades() -> void:
 	var config := ConfigFile.new()
 
 	for upgrade_id in UPGRADES.keys():
-		config.set_value("levels", upgrade_id, levels[upgrade_id])
+		config.set_value(
+			"levels",
+			upgrade_id,
+			int(levels.get(upgrade_id, 0))
+		)
 
-	config.save("user://upgrades.cfg")
+	var error := config.save(SAVE_PATH)
+
+	if error != OK:
+		push_error("ذخیره ارتقاها ناموفق بود")
 
 
 func get_upgrade_price(upgrade_id: String) -> int:
@@ -76,15 +87,19 @@ func get_upgrade_price(upgrade_id: String) -> int:
 		return -1
 
 	var data: Dictionary = UPGRADES[upgrade_id]
-	var current_level := int(levels.get(upgrade_id, 0))
+	var current_level := get_upgrade_level(upgrade_id)
 
-	if current_level >= int(data.max_level):
+	if current_level >= int(data["max_level"]):
 		return -1
 
 	return int(
-		float(data.base_price) *
-		pow(float(data.price_growth), current_level)
+		float(data["base_price"]) *
+		pow(float(data["price_growth"]), current_level)
 	)
+
+
+func get_upgrade_cost(upgrade_id: String) -> int:
+	return get_upgrade_price(upgrade_id)
 
 
 func purchase_upgrade(upgrade_id: String) -> bool:
@@ -99,9 +114,9 @@ func purchase_upgrade(upgrade_id: String) -> bool:
 	if not Profile.spend_coins(price):
 		return false
 
-	levels[upgrade_id] = int(levels[upgrade_id]) + 1
-	save_upgrades()
+	levels[upgrade_id] = get_upgrade_level(upgrade_id) + 1
 
+	save_upgrades()
 	return true
 
 
