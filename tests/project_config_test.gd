@@ -15,7 +15,7 @@ func _run() -> void:
 		errors.append("Unexpected application name: " + app_name)
 	if app_version.is_empty():
 		errors.append("Application version is missing")
-	if not package_id.is_valid_identifier() or not package_id.contains("."):
+	if not package_id.begins_with("com.") or package_id.count(".") < 2 or package_id != package_id.to_lower():
 		errors.append("Application identifier is missing or malformed: " + package_id)
 	if main_scene != "res://scenes/Main.tscn":
 		errors.append("Unexpected main scene: " + main_scene)
