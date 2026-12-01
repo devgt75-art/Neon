@@ -32,12 +32,15 @@ func setup(
 	player = player_node
 	progression = progression_node
 	wave_manager = wave_manager_node
+
 	update_display()
 
 
 func _build_interface() -> void:
 	var root := Control.new()
-	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(
+		Control.PRESET_FULL_RECT
+	)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
@@ -96,37 +99,66 @@ func _make_label(value: String) -> Label:
 
 func set_wave(value: int) -> void:
 	if is_instance_valid(wave_label):
-		wave_label.text = "موج: %d" % value
+		wave_label.text = "موج: %d" % maxi(0, value)
 
 
 func update_display() -> void:
 	if not is_instance_valid(player):
 		return
 
-	var current_health := float(player.get("current_health"))
-	var maximum_health := float(player.get("max_health"))
+	if not is_instance_valid(health_label):
+		return
+
+	var current_health := float(
+		player.get("current_health")
+	)
+
+	var maximum_health := maxf(
+		float(player.get("max_health")),
+		1.0
+	)
+
+	current_health = clampf(
+		current_health,
+		0.0,
+		maximum_health
+	)
 
 	health_label.text = "سلامتی: %d / %d" % [
 		int(current_health),
 		int(maximum_health)
 	]
 
-	health_bar.max_value = maxf(maximum_health, 1.0)
+	health_bar.max_value = maximum_health
 	health_bar.value = current_health
 
 	if is_instance_valid(progression):
-		level_label.text = "سطح: %d" % progression.get_level()
+		var current_level := int(progression.get_level())
 
-		experience_bar.max_value = maxf(
+		var current_xp := float(
+			progression.get_current_experience()
+		)
+
+		var required_xp := maxf(
 			float(progression.get_required_experience_value()),
 			1.0
 		)
 
-		experience_bar.value = progression.get_current_experience()
+		level_label.text = "سطح: %d" % current_level
+
+		experience_bar.max_value = required_xp
+		experience_bar.value = clampf(
+			current_xp,
+			0.0,
+			required_xp
+		)
 
 	if is_instance_valid(wave_manager):
 		wave_label.text = "موج: %d" % wave_manager.get_wave_number()
-		enemies_label.text = "دشمنان باقی‌مانده: %d" % wave_manager.get_remaining_enemies()
+
+		enemies_label.text = "دشمنان باقی‌مانده: %d" % (
+			wave_manager.get_remaining_enemies()
+		)
 
 	coins_label.text = "سکه: %d" % Profile.coins
 
