@@ -6,35 +6,38 @@ const UPGRADES := {
 	"damage": {
 		"name": "قدرت حمله",
 		"description": "افزایش آسیب گلوله‌ها",
-		"base_cost": 100,
-		"max_level": 10
+		"base_price": 150,
+		"price_growth": 1.65,
+		"max_level": 10,
+		"bonus_per_level": 0.12
 	},
 	"fire_rate": {
 		"name": "سرعت شلیک",
-		"description": "افزایش سرعت شلیک",
-		"base_cost": 120,
-		"max_level": 10
+		"description": "شلیک سریع‌تر به دشمنان",
+		"base_price": 200,
+		"price_growth": 1.7,
+		"max_level": 10,
+		"bonus_per_level": 0.08
 	},
 	"health": {
 		"name": "سلامتی",
-		"description": "افزایش جان قهرمان",
-		"base_cost": 100,
-		"max_level": 10
+		"description": "افزایش حداکثر سلامتی",
+		"base_price": 150,
+		"price_growth": 1.6,
+		"max_level": 10,
+		"bonus_per_level": 0.10
 	},
-	"range": {
-		"name": "برد حمله",
-		"description": "افزایش محدوده هدف‌گیری",
-		"base_cost": 90,
-		"max_level": 10
+	"speed": {
+		"name": "سرعت حرکت",
+		"description": "افزایش سرعت حرکت قهرمان",
+		"base_price": 175,
+		"price_growth": 1.65,
+		"max_level": 10,
+		"bonus_per_level": 0.06
 	}
 }
 
-var upgrade_levels: Dictionary = {
-	"damage": 0,
-	"fire_rate": 0,
-	"health": 0,
-	"range": 0
-}
+var levels: Dictionary = {}
 
 
 func _ready() -> void:
@@ -45,12 +48,17 @@ func load_upgrades() -> void:
 	var config := ConfigFile.new()
 	var error := config.load("user://upgrades.cfg")
 
+	for upgrade_id in UPGRADES.keys():
+		levels[upgrade_id] = 0
+
 	if error != OK:
 		return
 
 	for upgrade_id in UPGRADES.keys():
-		upgrade_levels[upgrade_id] = int(
-			config.get_value("upgrades", upgrade_id, 0)
+		levels[upgrade_id] = clampi(
+			int(config.get_value("levels", upgrade_id, 0)),
+			0,
+			int(UPGRADES[upgrade_id].max_level)
 		)
 
 
@@ -58,77 +66,57 @@ func save_upgrades() -> void:
 	var config := ConfigFile.new()
 
 	for upgrade_id in UPGRADES.keys():
-		config.set_value(
-			"upgrades",
-			upgrade_id,
-			upgrade_levels[upgrade_id]
-		)
+		config.set_value("levels", upgrade_id, levels[upgrade_id])
 
 	config.save("user://upgrades.cfg")
 
 
-func get_upgrade_cost(upgrade_id: String) -> int:
+func get_upgrade_price(upgrade_id: String) -> int:
 	if not UPGRADES.has(upgrade_id):
 		return -1
 
 	var data: Dictionary = UPGRADES[upgrade_id]
-	var level := int(upgrade_levels[upgrade_id])
+	var current_level := int(levels.get(upgrade_id, 0))
 
-	return int(data.base_cost * pow(1.45, level))
+	if current_level >= int(data.max_level):
+		return -1
+
+	return int(
+		float(data.base_price) *
+		pow(float(data.price_growth), current_level)
+	)
 
 
 func purchase_upgrade(upgrade_id: String) -> bool:
 	if not UPGRADES.has(upgrade_id):
 		return false
 
-	var data: Dictionary = UPGRADES[upgrade_id]
-	var level := int(upgrade_levels[upgrade_id])
+	var price := get_upgrade_price(upgrade_id)
 
-	if level >= int(data.max_level):
+	if price < 0:
 		return false
 
-	var cost := get_upgrade_cost(upgrade_id)
-
-	if not Profile.spend_coins(cost):
+	if not Profile.spend_coins(price):
 		return false
 
-	upgrade_levels[upgrade_id] = level + 1
+	levels[upgrade_id] = int(levels[upgrade_id]) + 1
 	save_upgrades()
 
 	return true
 
 
 func get_upgrade_level(upgrade_id: String) -> int:
-	return int(upgrade_levels.get(upgrade_id, 0))
+	return int(levels.get(upgrade_id, 0))
 
 
-func get_upgrade_name(upgrade_id: String) -> String:
-	if not UPGRADES.has(upgrade_id):
-		return ""
-
-	return str(UPGRADES[upgrade_id].name)
-
-
-func get_upgrade_description(upgrade_id: String) -> String:
-	if not UPGRADES.has(upgrade_id):
-		return ""
-
-	return str(UPGRADES[upgrade_id].description)
+func get_player_bonuses() -> Dictionary:
+	return {
+		"damage": 1.0 + get_upgrade_level("damage") * 0.12,
+		"fire_rate": 1.0 + get_upgrade_level("fire_rate") * 0.08,
+		"health": 1.0 + get_upgrade_level("health") * 0.10,
+		"speed": 1.0 + get_upgrade_level("speed") * 0.06
+	}
 
 
 func get_all_upgrades() -> Dictionary:
 	return UPGRADES.duplicate(true)
-
-
-func get_player_bonuses() -> Dictionary:
-	var damage_level := get_upgrade_level("damage")
-	var fire_level := get_upgrade_level("fire_rate")
-	var health_level := get_upgrade_level("health")
-	var range_level := get_upgrade_level("range")
-
-	return {
-		"damage_multiplier": 1.0 + damage_level * 0.15,
-		"fire_rate_multiplier": 1.0 + fire_level * 0.08,
-		"health_bonus": health_level * 10,
-		"range_bonus": range_level * 40
-	}
