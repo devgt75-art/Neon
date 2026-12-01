@@ -10,6 +10,9 @@ var player: Player
 var joystick: MobileJoystick
 var pause_menu: PauseMenu
 var game_over: GameOver
+var hud: GameHUD
+var progression: ProgressionManager
+var wave_manager: WaveManager
 
 
 func _ready() -> void:
@@ -17,8 +20,11 @@ func _ready() -> void:
     _create_player()
     _create_camera()
     _create_joystick()
+    _create_progression()
+    _create_hud()
     _create_pause_menu()
     _create_game_over()
+    _connect_wave_manager()
 
 
 func _create_arena() -> void:
@@ -86,6 +92,18 @@ func _create_joystick() -> void:
     player.set_joystick(joystick)
 
 
+func _create_progression() -> void:
+    progression = ProgressionManager.new()
+    add_child(progression)
+    progression.add_to_group("progression_manager")
+
+
+func _create_hud() -> void:
+    hud = GameHUD.new()
+    add_child(hud)
+    hud.setup(player, progression)
+
+
 func _create_pause_menu() -> void:
     pause_menu = PauseMenu.new()
     add_child(pause_menu)
@@ -96,8 +114,25 @@ func _create_game_over() -> void:
     add_child(game_over)
 
 
+func _connect_wave_manager() -> void:
+    wave_manager = get_node_or_null("WaveManager") as WaveManager
+
+    if wave_manager == null:
+        push_warning("مدیر موج دشمنان در Arena پیدا نشد.")
+        return
+
+    if wave_manager.has_signal("wave_started"):
+        wave_manager.wave_started.connect(_on_wave_started)
+
+
+func _on_wave_started(number: int) -> void:
+    if is_instance_valid(hud):
+        hud.set_wave(number)
+
+
 func _on_player_died() -> void:
-    game_over.show_screen()
+    if is_instance_valid(game_over):
+        game_over.show_screen()
 
 
 func _draw() -> void:
